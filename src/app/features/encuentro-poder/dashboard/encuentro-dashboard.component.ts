@@ -5,13 +5,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
-import { EncuentroAsistencia, EncuentroCiclo, EncuentroContinuidadPreview, EncuentroDashboard, EncuentroEstadoClase, EncuentroParticipante } from '../../../core/models/encuentro-poder.model';
+import { EncuentroAsistencia, EncuentroCiclo, EncuentroContinuidadPreview, EncuentroDashboard, EncuentroEstadoClase, EncuentroInscripcionTardiaResponse, EncuentroParticipante } from '../../../core/models/encuentro-poder.model';
 import { EncuentroPoderService } from '../../../core/services/encuentro-poder.service';
 import { EncuentroMentorAssignmentComponent } from './encuentro-mentor-assignment.component';
 import { EncuentroParticipantesAdminComponent } from './encuentro-participantes-admin.component';
+import { EncuentroInscripcionTardiaComponent } from './encuentro-inscripcion-tardia.component';
 
 @Component({
-  selector: 'app-encuentro-dashboard', standalone: true, imports: [CommonModule, FormsModule, RouterLink, EncuentroMentorAssignmentComponent, EncuentroParticipantesAdminComponent],
+  selector: 'app-encuentro-dashboard', standalone: true, imports: [CommonModule, FormsModule, RouterLink, EncuentroMentorAssignmentComponent, EncuentroParticipantesAdminComponent, EncuentroInscripcionTardiaComponent],
   template: `<div class="page">
     <header class="heading">
       <div><span class="eyebrow">Módulo operativo</span><h1>Encuentro de Poder</h1></div>
@@ -30,12 +31,14 @@ import { EncuentroParticipantesAdminComponent } from './encuentro-participantes-
         <button class="button secondary" (click)="archivoInput.click()" [disabled]="importando() || confirmandoContinuidad() || marcando().size > 0">{{ importando() ? 'Importando...' : 'Importar Excel' }}</button>
         <input #archivoInput type="file" accept=".xlsx" hidden (change)="importar($event)">
         <button class="button secondary" (click)="copiarEnlace()">Copiar enlace de inscripción</button>
+        <button class="button secondary" (click)="abrirInscripcionTardia()" [disabled]="dashboard()?.ciclo?.estado !== 'ABIERTO'">Inscripción tardía</button>
       }
     </section>
 
     @if (enlaceCopiado()) {<p class="notice">{{ enlaceCopiado() }}</p>}
     @if (mensajeImportacion()) {<p class="notice">{{ mensajeImportacion() }}</p>}
     @if (mensajeContinuidad()) {<p class="notice">{{ mensajeContinuidad() }}</p>}
+    @if (mensajeInscripcionTardia()) {<p class="notice">{{ mensajeInscripcionTardia() }}</p>}
     @if (errorImportacion()) {<p class="error">{{ errorImportacion() }}</p>}
     @if (errorAsistencia()) {<p class="error">{{ errorAsistencia() }}</p>}
     @if (errorAccion()) {<p class="error">{{ errorAccion() }}</p>}
@@ -120,6 +123,7 @@ import { EncuentroParticipantesAdminComponent } from './encuentro-participantes-
 
       @if (qr(); as codigo) {<div class="modal-backdrop" (click)="cerrarQr()"><article class="modal qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title" (click)="$event.stopPropagation()"><button class="close" type="button" aria-label="Cerrar código QR" (click)="cerrarQr()">×</button><h2 id="qr-title">QR {{ codigo.nombre }}</h2><p>{{ codigo.fecha | date:'dd/MM/yyyy' }}</p><img [src]="codigo.imagen" [alt]="'QR para ' + codigo.nombre"><button class="button" (click)="descargarQr()">Descargar QR</button><small>{{ codigo.url }}</small></article></div>}
       @if (continuidad(); as preview) {<div class="modal-backdrop" (click)="cerrarContinuidad()"><article class="modal" role="dialog" aria-modal="true" aria-labelledby="continuity-title" (click)="$event.stopPropagation()"><button class="close" type="button" aria-label="Cerrar continuidad" (click)="cerrarContinuidad()" [disabled]="confirmandoContinuidad()">×</button><h2 id="continuity-title">Continuidad · {{ preview.claseNombre }}</h2>@if (preview.procesada) {<p>Este cierre ya fue procesado el {{ preview.procesadaEn | date:'dd/MM/yyyy HH:mm' }}.</p>} @else if (!preview.disponible) {<p>La primera clase obligatoria debe estar finalizada antes de procesar la continuidad.</p>} @else {<p><strong>{{ preview.candidatos.length }}</strong> persona{{ preview.candidatos.length === 1 ? '' : 's' }} quedará{{ preview.candidatos.length === 1 ? '' : 'n' }} fuera del ciclo.</p><p class="error">Esta acción desasignará sus mentores. La reincorporación posterior será manual y no restaurará el mentor.</p><div class="attendees">@for (candidato of preview.candidatos; track candidato.inscripcionId) {<div class="attendee"><div><strong>{{ candidato.persona.nombreCompleto }}</strong><small>{{ candidato.persona.telefono }}</small></div><span>{{ candidato.mentorNombre || 'Sin mentor' }}</span></div>} @empty {<p class="muted">No hay personas ausentes. Confirma para dejar registrado el cierre.</p>}</div><button class="button" type="button" (click)="confirmarContinuidad()" [disabled]="confirmandoContinuidad() || !preview.previewToken">{{ confirmandoContinuidad() ? 'Procesando...' : 'Confirmar cierre' }}</button>}</article></div>}
+      @if (inscripcionTardiaAbierta()) {<app-encuentro-inscripcion-tardia [ciclo]="data.ciclo" (cancelada)="cerrarInscripcionTardia()" (completada)="inscripcionTardiaCompletada($event)" />}
     } @else if (!cargando() && !errorDashboard()) {<div class="empty">Selecciona un ciclo para comenzar.</div>}
   </div>`,
   styles: [`:host{display:block;color:var(--text-primary)}.page{max-width:1280px;margin:0 auto;padding:28px 22px}.heading,.toolbar,.stats,.grid{display:flex;gap:16px}.heading{justify-content:space-between;align-items:center;margin-bottom:22px}.eyebrow{color:#7da9ff;font-weight:700}h1{font-size:34px;margin:6px 0 0}h2{margin-top:0;font-size:18px}.toolbar{align-items:end;flex-wrap:wrap;padding:16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px}.toolbar label,.panel label{display:grid;gap:6px;font-size:13px;font-weight:600}select,.search{min-width:240px;padding:10px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-secondary);color:var(--text-primary)}.button,.mark{border:0;border-radius:8px;background:#3978ee;color:white;padding:10px 14px;font-weight:700;text-decoration:none;cursor:pointer}.button:disabled,.mark:disabled{opacity:.55;cursor:not-allowed}.secondary{background:transparent;border:1px solid var(--border-color);color:var(--text-primary)}.notice,.empty{padding:14px;background:rgba(59,130,246,.12);border-radius:10px;margin:16px 0}.stats{margin:20px 0}.stats article{flex:1;padding:18px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px}.stats b{display:block;font-size:28px}.stats span{color:var(--text-secondary);font-size:13px}.grid{align-items:start}.panel{flex:1;background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:20px;margin-bottom:18px}.class-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0}.class-count{text-align:right}.lifecycle{font-weight:700}.lifecycle.current,.present{color:#16a34a}.lifecycle.finalized,.absent,.absence-cell{color:#dc2626}.bar{grid-column:1/-1;height:7px;background:var(--bg-secondary);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#4f8cff}.attendance-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.attendance-actions .button{flex:1;min-width:190px}.search{width:100%;box-sizing:border-box;margin:14px 0}.attendees{max-height:420px;overflow:auto}.attendee{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border-color)}small{display:block;color:var(--text-secondary);margin-top:3px}.present,.attendance-state{font-weight:700}.attendee-action{display:flex;align-items:center;justify-content:flex-end;gap:8px}.mark{padding:7px 10px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border-color);white-space:nowrap}.status{color:#f59e0b}.status.complete{color:#16a34a}.link{border:0;background:none;color:#2563eb;cursor:pointer}.modal-backdrop{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px}.modal{position:relative;background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:26px;min-width:min(500px,100%)}.close{position:absolute;right:12px;top:8px;background:none;border:0;color:var(--text-primary);font-size:26px}.history-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-color)}.muted{color:var(--text-secondary)}@media(max-width:800px){.grid,.stats{display:grid;grid-template-columns:1fr}.heading{align-items:start}.stats article{display:flex;justify-content:space-between;align-items:center}.attendee{align-items:flex-start}.attendee-action{align-items:flex-end;flex-direction:column}}`],
@@ -150,6 +154,7 @@ export class EncuentroDashboardComponent implements OnInit {
   readonly generandoQr = signal<number | null>(null);
   readonly mensajeImportacion = signal('');
   readonly mensajeContinuidad = signal('');
+  readonly mensajeInscripcionTardia = signal('');
   readonly errorImportacion = signal('');
   readonly errorAsistencia = signal('');
   readonly errorAccion = signal('');
@@ -159,6 +164,7 @@ export class EncuentroDashboardComponent implements OnInit {
   readonly continuidad = signal<EncuentroContinuidadPreview | null>(null);
   readonly cargandoContinuidad = signal(false);
   readonly confirmandoContinuidad = signal(false);
+  readonly inscripcionTardiaAbierta = signal(false);
 
   readonly participantesFiltrados = computed(() => {
     const participantes = this.dashboard()?.participantes ?? [];
@@ -205,6 +211,8 @@ export class EncuentroDashboardComponent implements OnInit {
     this.continuidadSequence++;
     this.continuidad.set(null);
     this.mensajeContinuidad.set('');
+    this.mensajeInscripcionTardia.set('');
+    this.inscripcionTardiaAbierta.set(false);
     this.cargandoContinuidad.set(false);
     this.confirmandoContinuidad.set(false);
     this.cargar();
@@ -304,6 +312,26 @@ export class EncuentroDashboardComponent implements OnInit {
 
   participanteActualizado(): void {
     this.dataRevision++;
+    this.cargar();
+    this.mentorAssignment()?.cargar();
+  }
+
+  abrirInscripcionTardia(): void {
+    if (this.dashboard()?.ciclo.estado !== 'ABIERTO') return;
+    this.errorAccion.set('');
+    this.mensajeInscripcionTardia.set('');
+    this.inscripcionTardiaAbierta.set(true);
+  }
+
+  cerrarInscripcionTardia(): void {
+    this.inscripcionTardiaAbierta.set(false);
+  }
+
+  inscripcionTardiaCompletada(resultado: EncuentroInscripcionTardiaResponse): void {
+    this.inscripcionTardiaAbierta.set(false);
+    this.dataRevision++;
+    const cantidad = resultado.asistencias.length;
+    this.mensajeInscripcionTardia.set(`Inscripción tardía registrada para ${resultado.inscripcion.persona.nombreCompleto} con ${cantidad} asistencia${cantidad === 1 ? '' : 's'}.`);
     this.cargar();
     this.mentorAssignment()?.cargar();
   }

@@ -8,7 +8,7 @@ import {
   EncuentroTipoReporte,
   EncuentroContinuidadPreview, EncuentroContinuidadResultado, EncuentroNoContinuidad,
   EncuentroInscripcionPublica, ActualizarEncuentroInscripcion,
-  EncuentroResumenGeneral,
+  EncuentroResumenGeneral, EncuentroInscripcionTardiaRequest, EncuentroInscripcionTardiaResponse,
 } from '../models/encuentro-poder.model';
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +29,7 @@ export class EncuentroPoderService {
   dashboard(cicloId: number): Observable<EncuentroDashboard> { return this.http.get<EncuentroDashboard>(`${this.api}/dashboard`, { params: { cicloId } }); }
   resumenGeneral(): Observable<EncuentroResumenGeneral> { return this.http.get<EncuentroResumenGeneral>(`${this.api}/resumen-general`); }
   inscritos(cicloId: number): Observable<EncuentroInscripcion[]> { return this.http.get<EncuentroInscripcion[]>(`${this.api}/ciclos/${cicloId}/inscritos`); }
+  inscribirTardia(cicloId: number, request: EncuentroInscripcionTardiaRequest): Observable<EncuentroInscripcionTardiaResponse> { return this.http.post<EncuentroInscripcionTardiaResponse>(`${this.api}/ciclos/${cicloId}/inscripciones-tardias`, request); }
   actualizarInscripcion(inscripcionId: number, request: ActualizarEncuentroInscripcion): Observable<EncuentroInscripcion> { return this.http.put<EncuentroInscripcion>(`${this.api}/inscripciones/${inscripcionId}`, request); }
   buscarPersonas(texto: string): Observable<EncuentroPersona[]> { return this.http.get<EncuentroPersona[]>(`${this.api}/personas`, { params: { texto } }); }
   historial(id: number): Observable<EncuentroParticipante> { return this.http.get<EncuentroParticipante>(`${this.api}/personas/${id}/historial`); }

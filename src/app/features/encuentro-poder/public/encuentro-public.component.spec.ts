@@ -11,7 +11,7 @@ describe('EncuentroPublicComponent', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<EncuentroPoderService>('EncuentroPoderService', ['infoInscripcion', 'inscribir']);
-    service.infoInscripcion.and.returnValue(of({ cicloNombre: 'Octubre 2026' }));
+    service.infoInscripcion.and.returnValue(of({ cicloNombre: 'Octubre 2026', inscripcionesAbiertas: true, mensajeCierre: null }));
     const comunaService = jasmine.createSpyObj<ComunaService>('ComunaService', ['listarTodas']);
     comunaService.listarTodas.and.returnValue(of([]));
 
@@ -55,5 +55,19 @@ describe('EncuentroPublicComponent', () => {
     expect(titulo).toContain('Inscripción · Octubre 2026');
     expect(fixture.nativeElement.querySelector('.warning')).toBeNull();
     expect(fixture.nativeElement.querySelector('button').disabled).toBeFalse();
+  });
+
+  it('oculta el formulario cuando la continuidad ya fue procesada', () => {
+    fixture.destroy();
+    service.infoInscripcion.and.returnValue(of({
+      cicloNombre: 'Octubre 2026',
+      inscripcionesAbiertas: false,
+      mensajeCierre: 'Las inscripciones cerraron al procesar la continuidad de la Clase 1',
+    }));
+    fixture = TestBed.createComponent(EncuentroPublicComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.warning').textContent).toContain('continuidad de la Clase 1');
   });
 });

@@ -61,4 +61,22 @@ describe('EncuentroPoderService', () => {
       personaRevision: 'revision-2',
     });
   });
+
+  it('registra una inscripción tardía con las clases asistidas', () => {
+    const body = {
+      nombreCompleto: 'Luisa Cancino',
+      telefono: '56937208600',
+      comuna: 'La Florida',
+      invitadoPor: 'No sabe',
+      tiempoCatedral: 'Meses',
+      claseIdsAsistidas: [10, 11, 12, 13],
+    };
+
+    service.inscribirTardia(3, body).subscribe();
+
+    const request = http.expectOne(`${api}/ciclos/3/inscripciones-tardias`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    request.flush({ inscripcion: {}, asistencias: [] });
+  });
 });

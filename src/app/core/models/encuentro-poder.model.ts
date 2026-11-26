@@ -49,8 +49,24 @@ export interface ActualizarEncuentroInscripcion {
   personaRevision: string;
 }
 
+export interface EncuentroInscripcionTardiaRequest {
+  nombreCompleto: string;
+  telefono: string;
+  comuna: string;
+  invitadoPor: string;
+  tiempoCatedral: string;
+  claseIdsAsistidas: number[];
+}
+
+export interface EncuentroInscripcionTardiaResponse {
+  inscripcion: EncuentroInscripcion;
+  asistencias: EncuentroAsistencia[];
+}
+
 export interface EncuentroInscripcionPublica {
   cicloNombre: string;
+  inscripcionesAbiertas: boolean;
+  mensajeCierre: string | null;
 }
 
 export interface EncuentroAsistencia {

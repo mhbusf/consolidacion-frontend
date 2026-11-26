@@ -15,7 +15,7 @@ import { HttpErrorMapperService } from '../../../core/services/http-error-mapper
   template: `<main class="public-page"><section class="card">
     <span class="eyebrow">Encuentro de Poder</span><h1>Inscripción@if (cicloNombre()) {<span>&nbsp;· {{ cicloNombre() }}</span>}</h1>
     @if (cargandoCiclo()) {<p class="cycle-state">Identificando ciclo...</p>}
-    <p class="muted">Completa tus datos para participar en este ciclo.</p>
+    @if (inscripcionesAbiertas() !== false) {<p class="muted">Completa tus datos para participar en este ciclo.</p>
     <form [formGroup]="form" (ngSubmit)="enviar()">
       <label>Nombre y apellido *<input formControlName="nombreCompleto" autocomplete="name" maxlength="180"></label>
       <label>Teléfono *<input type="tel" inputmode="tel" formControlName="telefono" placeholder="56912345678" autocomplete="tel" maxlength="30">@if (form.controls.telefono.touched && form.controls.telefono.hasError('required')) {<small class="field-error">El teléfono es obligatorio.</small>} @else if (form.controls.telefono.touched && form.controls.telefono.hasError('telefonoChileno11Digitos')) {<small class="field-error">Ingresa 11 dígitos incluyendo 56. Ejemplo: 56912345678.</small>}</label>
@@ -23,8 +23,9 @@ import { HttpErrorMapperService } from '../../../core/services/http-error-mapper
       <label>Invitado por / servidor de GDC<input formControlName="invitadoPor" maxlength="180"></label>
       <label>Tiempo en Catedral<input formControlName="tiempoCatedral" maxlength="100"></label>
       <button [disabled]="form.invalid || enviando() || (cargandoCiclo() && !cicloNombre())">{{ enviando() ? 'Enviando...' : 'Inscribirme' }}</button>
-    </form>
+    </form>}
     @if (mensaje()) { <div class="success">{{ mensaje() }}</div> }
+    @if (mensajeCierre()) { <div class="warning" role="status">{{ mensajeCierre() }}</div> }
     @if (errorCiclo()) { <div class="warning" role="status">{{ errorCiclo() }}</div> }
     @if (errorComunas()) { <div class="error">{{ errorComunas() }}</div> }
     @if (errorEnvio()) { <div class="error">{{ errorEnvio() }}</div> }
@@ -46,6 +47,8 @@ export class EncuentroPublicComponent implements OnInit {
   readonly cargandoCiclo = signal(true);
   readonly enviando = signal(false);
   readonly cicloNombre = signal(this.route.snapshot.queryParamMap.get('ciclo')?.trim() ?? '');
+  readonly inscripcionesAbiertas = signal<boolean | null>(null);
+  readonly mensajeCierre = signal('');
   readonly mensaje = signal('');
   readonly errorCiclo = signal('');
   readonly errorComunas = signal('');
@@ -56,7 +59,11 @@ export class EncuentroPublicComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.cargandoCiclo.set(false)),
     ).subscribe({
-      next: info => this.cicloNombre.set(info.cicloNombre),
+      next: info => {
+        this.cicloNombre.set(info.cicloNombre);
+        this.inscripcionesAbiertas.set(info.inscripcionesAbiertas);
+        this.mensajeCierre.set(info.mensajeCierre ?? '');
+      },
       error: () => {
         if (!this.cicloNombre()) {
           this.errorCiclo.set('No fue posible mostrar el nombre del ciclo, pero puedes continuar con la inscripción.');
@@ -84,7 +91,7 @@ export class EncuentroPublicComponent implements OnInit {
   }
 
   enviar(): void {
-    if (this.form.invalid || this.enviando()) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid || this.enviando() || this.inscripcionesAbiertas() === false) { this.form.markAllAsTouched(); return; }
     this.enviando.set(true);
     this.mensaje.set('');
     this.errorEnvio.set('');

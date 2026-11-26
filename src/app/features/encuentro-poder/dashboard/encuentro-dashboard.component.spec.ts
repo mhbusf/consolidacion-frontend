@@ -68,6 +68,7 @@ describe('EncuentroDashboardComponent', () => {
     service = jasmine.createSpyObj<EncuentroPoderService>('EncuentroPoderService', [
       'ciclos', 'dashboard', 'registrarAsistencia', 'historial', 'exportar', 'importar',
       'previewContinuidad', 'confirmarContinuidad', 'inscritos', 'actualizarInscripcion',
+      'inscribirTardia',
     ]);
     service.ciclos.and.returnValue(of([{ ...ciclo, clases: [] }]));
     service.dashboard.and.callFake(() => of(dashboard()));
@@ -126,6 +127,20 @@ describe('EncuentroDashboardComponent', () => {
     const bloques = Array.from(fixture.nativeElement.querySelectorAll('.grid, app-encuentro-mentor-assignment')) as HTMLElement[];
     expect(bloques[0].classList.contains('grid')).toBeTrue();
     expect(bloques[1].tagName).toBe('APP-ENCUENTRO-MENTOR-ASSIGNMENT');
+  });
+
+  it('abre la inscripción tardía para el ciclo seleccionado', () => {
+    component.cicloSeleccionado.set(1);
+    component.cargar();
+    fixture.detectChanges();
+
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('.toolbar button')) as HTMLButtonElement[];
+    const button = buttons.find(item => item.textContent?.includes('Inscripción tardía'))!;
+    button.click();
+    fixture.detectChanges();
+
+    expect(component.inscripcionTardiaAbierta()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('app-encuentro-inscripcion-tardia')).not.toBeNull();
   });
 
   it('mueve participantes del ciclo al final y separa el estado de graduación', () => {
