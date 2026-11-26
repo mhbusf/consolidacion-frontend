@@ -1,0 +1,106 @@
+<main class="admin-page">
+  <header class="hero">
+    <div><span class="eyebrow">Plan de Vida Abundante</span><h1>Bienvenida</h1><p>Gestiona reuniones, inscripciones y asistencia desde un solo lugar.</p></div>
+    <form class="create-form" [formGroup]="form" (ngSubmit)="crearReunion()">
+      <label>Nombre de la reunión<input formControlName="nombre" maxlength="120" placeholder="Bienvenida abril"></label>
+      <label>Fecha<input type="date" formControlName="fecha"></label>
+      <button class="button primary" type="submit" [disabled]="creando()">{{ creando() ? 'Creando...' : 'Crear reunión' }}</button>
+    </form>
+  </header>
+
+  @if (mensaje()) { <div class="notice success" role="status">{{ mensaje() }}</div> }
+  @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+
+  @if (cargandoReuniones()) {
+    <section class="empty">Cargando reuniones...</section>
+  } @else if (!reuniones().length) {
+    <section class="empty"><strong>Aún no hay reuniones</strong><span>Crea la primera para obtener su enlace público de inscripción.</span></section>
+  } @else {
+    <section class="meeting-bar">
+      <label>Reunión
+        <select [value]="reunionSeleccionadaId()" #reunionSelect (change)="seleccionarReunion(+reunionSelect.value)">
+          @for (reunion of reuniones(); track reunion.id) {
+            <option [value]="reunion.id">{{ reunion.nombre }} · {{ reunion.fecha | date:'dd/MM/yyyy' }} · {{ reunion.estado }}</option>
+          }
+        </select>
+      </label>
+      @if (reunionSeleccionada(); as reunion) {
+        <div class="meeting-actions">
+          <span class="state" [class.closed]="reunion.estado === 'CERRADO'">{{ reunion.estado }}</span>
+          <button class="button ghost" type="button" (click)="copiarEnlace()">{{ copiado() ? 'Enlace copiado' : 'Copiar enlace' }}</button>
+          <button class="button ghost" type="button" (click)="generarQr()" [disabled]="generandoQr()">{{ generandoQr() ? 'Generando...' : 'Ver QR' }}</button>
+          @if (reunion.estado !== 'CERRADO') {
+            <button class="button danger" type="button" (click)="cerrarReunion()" [disabled]="cerrando()">{{ cerrando() ? 'Cerrando...' : 'Cerrar reunión' }}</button>
+          }
+        </div>
+        <div class="public-link"><span>Enlace público</span><code>{{ urlPublica() }}</code></div>
+      }
+    </section>
+
+    <section class="metrics" aria-label="Métricas de la reunión">
+      <article><span>Total</span><strong>{{ metricas().total }}</strong></article>
+      <article><span>Perfil objetivo</span><strong>{{ metricas().perfil }}</strong></article>
+      <article class="warning"><span>Fuera del perfil</span><strong>{{ metricas().fuera }}</strong></article>
+      <article><span>Pendientes</span><strong>{{ metricas().pendientes }}</strong></article>
+      <article class="present"><span>Presentes</span><strong>{{ metricas().presentes }}</strong></article>
+    </section>
+
+    <section class="roster">
+      <div class="toolbar">
+        <label class="search"><span>Buscar inscritos</span><input #search type="search" [value]="busqueda()" (input)="busqueda.set(search.value)" placeholder="Nombre, teléfono o invitador"></label>
+        <div class="filters" aria-label="Filtros de inscritos">
+          <button type="button" [class.active]="filtro() === 'TODOS'" (click)="filtro.set('TODOS')">Todos</button>
+          <button type="button" [class.active]="filtro() === 'PERFIL'" (click)="filtro.set('PERFIL')">Perfil objetivo</button>
+          <button type="button" [class.active]="filtro() === 'FUERA'" (click)="filtro.set('FUERA')">Fuera del perfil</button>
+          <button type="button" [class.active]="filtro() === 'PENDIENTES'" (click)="filtro.set('PENDIENTES')">Pendientes</button>
+          <button type="button" [class.active]="filtro() === 'PRESENTES'" (click)="filtro.set('PRESENTES')">Presentes</button>
+        </div>
+      </div>
+
+      @if (cargandoInscripciones()) {
+        <div class="empty compact">Cargando inscripciones...</div>
+      } @else if (!inscripcionesFiltradas().length) {
+        <div class="empty compact">No hay inscritos que coincidan con este filtro.</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Persona</th><th>Contacto</th><th>Información</th><th>Perfil</th><th>Asistencia</th></tr></thead>
+            <tbody>
+              @for (inscripcion of inscripcionesFiltradas(); track inscripcion.id) {
+                <tr [class.outside]="fueraDelPerfil(inscripcion)">
+                  <td><strong>{{ inscripcion.nombre }} {{ inscripcion.apellido }}</strong><small>{{ inscripcion.edad }} años · Inscrito {{ inscripcion.fechaInscripcion | date:'dd/MM/yyyy HH:mm' }}</small></td>
+                  <td><a [href]="'tel:' + inscripcion.telefono">{{ inscripcion.telefono }}</a><small>Invitado por {{ inscripcion.invitadoPor }}</small></td>
+                  <td><span>{{ inscripcion.tiempoIglesia }}</span><small>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</small></td>
+                  <td>@if (fueraDelPerfil(inscripcion)) { <span class="profile-alert">Fuera del perfil objetivo</span> } @else { <span class="profile-ok">Perfil objetivo</span> }</td>
+                  <td><label class="attendance"><input type="checkbox" [checked]="inscripcion.asistio" [disabled]="asistenciasEnCurso().has(inscripcion.id)" (change)="actualizarAsistencia(inscripcion, !inscripcion.asistio)"><span>{{ inscripcion.asistio ? 'Presente' : 'Pendiente' }}</span></label></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cards">
+          @for (inscripcion of inscripcionesFiltradas(); track inscripcion.id) {
+            <article [class.outside]="fueraDelPerfil(inscripcion)">
+              <div class="card-head"><div><strong>{{ inscripcion.nombre }} {{ inscripcion.apellido }}</strong><span>{{ inscripcion.edad }} años</span></div><label class="attendance"><input type="checkbox" [checked]="inscripcion.asistio" [disabled]="asistenciasEnCurso().has(inscripcion.id)" (change)="actualizarAsistencia(inscripcion, !inscripcion.asistio)"><span>{{ inscripcion.asistio ? 'Presente' : 'Pendiente' }}</span></label></div>
+              @if (fueraDelPerfil(inscripcion)) { <span class="profile-alert">Fuera del perfil objetivo</span> } @else { <span class="profile-ok">Perfil objetivo</span> }
+              <dl><div><dt>Teléfono</dt><dd>{{ inscripcion.telefono }}</dd></div><div><dt>Invitado por</dt><dd>{{ inscripcion.invitadoPor }}</dd></div><div><dt>Tiempo en iglesia</dt><dd>{{ inscripcion.tiempoIglesia }}</dd></div><div><dt>Respuestas</dt><dd>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</dd></div></dl>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (qr(); as codigo) {
+    <div class="modal-backdrop" (click)="cerrarQr()">
+      <article class="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title" (click)="$event.stopPropagation()">
+        <button class="close" type="button" aria-label="Cerrar código QR" (click)="cerrarQr()">×</button>
+        <span class="eyebrow">Inscripción pública</span><h2 id="qr-title">{{ codigo.nombre }}</h2>
+        <img [src]="codigo.imagen" [alt]="'Código QR para ' + codigo.nombre">
+        <code>{{ codigo.url }}</code>
+        <button class="button primary" type="button" (click)="descargarQr()">Descargar QR</button>
+      </article>
+    </div>
+  }
+</main>

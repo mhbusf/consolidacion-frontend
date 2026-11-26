@@ -26,18 +26,21 @@ describe('NavbarComponent', () => {
     fixture = TestBed.createComponent(NavbarComponent);
   });
 
-  it('oculta Encuentro de Poder a un administrador comun', () => {
+  it('oculta Plan de Vida Abundante a un administrador comun', () => {
     currentUser.next(userWithRole('ROLE_ADMIN'));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).not.toContain('Encuentro de Poder');
+    expect(fixture.nativeElement.textContent).not.toContain('Plan de Vida Abundante');
   });
 
   it('muestra Encuentro y las opciones de administrador al superadministrador', () => {
     currentUser.next(userWithRole('ROLE_SUPER_ADMIN'));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Encuentro de Poder');
+    expect(fixture.nativeElement.textContent).toContain('Plan de Vida Abundante');
+    const bienvenida = fixture.nativeElement.querySelector('a[href="/plan-vida-abundante/bienvenida"]');
+    expect(bienvenida).not.toBeNull();
+    expect(bienvenida.textContent).toContain('Bienvenida');
     expect(fixture.nativeElement.textContent).toContain('Dashboard');
     expect(fixture.nativeElement.textContent).toContain('Dashboard de resultados');
     expect(fixture.nativeElement.textContent).toContain('Portal de mentoría');
@@ -98,6 +101,7 @@ describe('NavbarComponent', () => {
     expect(text).toContain('Tomar asistencia');
     expect(text).not.toContain('Panel de Encuentro');
     expect(text).not.toContain('Dashboard de resultados');
+    expect(text).not.toContain('Bienvenida');
   });
 
   it('cierra el grupo desplegado con un segundo clic, clic exterior o Escape', () => {

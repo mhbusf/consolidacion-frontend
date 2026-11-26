@@ -133,6 +133,18 @@ export const routes: Routes = [
   },
 
   {
+    path: 'bienvenida/:token',
+    loadComponent: () => import('./features/bienvenida/public/bienvenida-public.component').then(m => m.BienvenidaPublicComponent)
+  },
+
+  {
+    path: 'plan-vida-abundante/bienvenida',
+    loadComponent: () => import('./features/bienvenida/admin/bienvenida-admin.component').then(m => m.BienvenidaAdminComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_SUPER_ADMIN'] }
+  },
+
+  {
     path: 'encuentro-poder',
     loadComponent: () => import('./features/encuentro-poder/dashboard/encuentro-dashboard.component').then(m => m.EncuentroDashboardComponent),
     canActivate: [authGuard],

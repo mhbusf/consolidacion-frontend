@@ -109,15 +109,19 @@ import { filter, map, startWith } from 'rxjs';
               </div>
             </li>
             @if (isMentor() || isSuperAdmin()) {
-              <li class="nav-group" [class.open]="openGroup === 'encuentro'" [class.active]="isRouteGroupActive(['/encuentro-poder'])">
+              <li class="nav-group" [class.open]="openGroup === 'encuentro'" [class.active]="isRouteGroupActive(['/encuentro-poder', '/plan-vida-abundante'])">
                 <button class="nav-group-toggle" type="button" (click)="toggleGroup('encuentro', $event)"
                   [attr.aria-expanded]="openGroup === 'encuentro'" aria-controls="submenu-encuentro">
                   <span class="menu-icon">⚡</span>
-                  Encuentro de Poder
+                  Plan de Vida Abundante
                   <span class="dropdown-arrow">▼</span>
                 </button>
                 <div class="nav-submenu" id="submenu-encuentro">
                    @if (isSuperAdmin()) {
+                      <a routerLink="/plan-vida-abundante/bienvenida" routerLinkActive="active" (click)="closeMenus()">
+                        <span class="menu-icon">✦</span>
+                        Bienvenida
+                      </a>
                       <a routerLink="/encuentro-poder" routerLinkActive="active"
                         [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
                         <span class="menu-icon">⚡</span>

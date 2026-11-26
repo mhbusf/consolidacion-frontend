@@ -47,4 +47,15 @@ describe('rutas de Encuentro de Poder', () => {
     expect(publicRoutes.length).toBe(2);
     expect(publicRoutes.every(route => !route.canActivate)).toBeTrue();
   });
+
+  it('expone Bienvenida como ruta pública y reserva su panel a SUPER_ADMIN', () => {
+    const publicRoute = routes.find(route => route.path === 'bienvenida/:token');
+    const adminRoute = routes.find(route => route.path === 'plan-vida-abundante/bienvenida');
+
+    expect(publicRoute?.canActivate).toBeUndefined();
+    expect(typeof publicRoute?.loadComponent).toBe('function');
+    expect(adminRoute?.data?.['roles']).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(adminRoute?.canActivate?.length).toBe(1);
+    expect(typeof adminRoute?.loadComponent).toBe('function');
+  });
 });

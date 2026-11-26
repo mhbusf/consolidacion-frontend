@@ -1,0 +1,89 @@
+<main class="welcome-page">
+  <section class="welcome-shell">
+    <header>
+      <span class="eyebrow">Plan de Vida Abundante</span>
+      <div class="mark" aria-hidden="true">B</div>
+      <h1>Bienvenida</h1>
+      @if (reunionNombre()) {
+        <p class="meeting">{{ reunionNombre() }}</p>
+        <p class="date">{{ fecha() | date:'dd/MM/yyyy' }}</p>
+      } @else if (cargando()) {
+        <p class="date">Cargando reunión...</p>
+      }
+    </header>
+
+    @if (confirmacion()) {
+      <div class="result success" role="status">
+        <strong>Tu inscripción fue recibida</strong>
+        <span>{{ confirmacion() }}</span>
+        <small>Te esperamos. No necesitas completar el formulario nuevamente.</small>
+      </div>
+    } @else if (inscripcionesAbiertas() === true) {
+      <p class="intro">Queremos conocerte. Completa estos datos para preparar tu bienvenida.</p>
+      <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+        <div class="two-columns">
+          <label>Nombre <span>*</span>
+            <input formControlName="nombre" autocomplete="given-name" maxlength="100">
+            @if (form.controls.nombre.touched && form.controls.nombre.invalid) { <small>Ingresa tu nombre.</small> }
+          </label>
+          <label>Apellido <span>*</span>
+            <input formControlName="apellido" autocomplete="family-name" maxlength="100">
+            @if (form.controls.apellido.touched && form.controls.apellido.invalid) { <small>Ingresa tu apellido.</small> }
+          </label>
+        </div>
+
+        <label>Teléfono chileno <span>*</span>
+          <input type="tel" inputmode="tel" formControlName="telefono" autocomplete="tel" placeholder="56912345678" maxlength="30">
+          @if (form.controls.telefono.touched && form.controls.telefono.hasError('required')) {
+            <small>El teléfono es obligatorio.</small>
+          } @else if (form.controls.telefono.touched && form.controls.telefono.hasError('telefonoChileno11Digitos')) {
+            <small>Ingresa 11 dígitos incluyendo 56. Ejemplo: 56912345678.</small>
+          }
+        </label>
+
+        <label>¿Quién te invitó? <span>*</span>
+          <input formControlName="invitadoPor" maxlength="180" placeholder="Nombre de la persona">
+          @if (form.controls.invitadoPor.touched && form.controls.invitadoPor.invalid) { <small>Indica quién te invitó.</small> }
+        </label>
+
+        <label>¿Cuánto tiempo llevas en la iglesia? <span>*</span>
+          <input formControlName="tiempoIglesia" maxlength="180" placeholder="Ejemplo: 3 meses, 2 años, primera vez">
+          @if (form.controls.tiempoIglesia.touched && form.controls.tiempoIglesia.invalid) { <small>Cuéntanos cuánto tiempo llevas.</small> }
+        </label>
+
+        <fieldset>
+          <legend>¿Llevas menos de 6 meses en la iglesia? <span>*</span></legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" formControlName="menosSeisMeses" [value]="true"> Sí</label>
+            <label class="choice"><input type="radio" formControlName="menosSeisMeses" [value]="false"> No</label>
+          </div>
+          @if (form.controls.menosSeisMeses.touched && form.controls.menosSeisMeses.invalid) { <small>Selecciona una opción.</small> }
+        </fieldset>
+
+        <fieldset>
+          <legend>¿Estás bautizado/a? <span>*</span></legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" formControlName="bautizado" [value]="true"> Sí</label>
+            <label class="choice"><input type="radio" formControlName="bautizado" [value]="false"> No</label>
+          </div>
+          @if (form.controls.bautizado.touched && form.controls.bautizado.invalid) { <small>Selecciona una opción.</small> }
+        </fieldset>
+
+        <label>Edad <span>*</span>
+          <input class="age" type="number" inputmode="numeric" formControlName="edad" min="0" max="130">
+          @if (form.controls.edad.touched && form.controls.edad.invalid) { <small>Ingresa una edad válida.</small> }
+        </label>
+
+        <p class="profile-note">Tus respuestas nos ayudan a acompañarte mejor. No impiden tu inscripción.</p>
+        <button type="submit" [disabled]="enviando()">{{ enviando() ? 'Enviando...' : 'Confirmar inscripción' }}</button>
+      </form>
+    }
+
+    @if (avisoCierre()) {
+      <div class="result closed" role="status"><strong>Inscripciones cerradas</strong><span>{{ avisoCierre() }}</span></div>
+    }
+    @if (error()) {
+      <div class="result error" role="alert"><strong>No pudimos completar la solicitud</strong><span>{{ error() }}</span></div>
+    }
+  </section>
+</main>
