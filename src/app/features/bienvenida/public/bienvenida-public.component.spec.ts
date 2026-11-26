@@ -30,17 +30,27 @@ describe('BienvenidaPublicComponent', () => {
 
   it('envía la inscripción aunque esté fuera del perfil objetivo', () => {
     component.form.setValue({
-      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis',
+      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 años', menosSeisMeses: false, bautizado: true, edad: 31,
     });
 
     component.enviar();
 
     expect(service.inscribir).toHaveBeenCalledOnceWith('token-bienvenida', {
-      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis',
+      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 años', menosSeisMeses: false, bautizado: true, edad: 31,
     });
     expect(component.confirmacion()).toContain('Ana Pérez');
+  });
+
+  it('exige nombre y apellido del líder de GDC o invitador', () => {
+    component.form.controls.invitadoPor.setValue('Luis');
+
+    expect(component.form.controls.invitadoPor.hasError('pattern')).toBeTrue();
+
+    component.form.controls.invitadoPor.setValue('Luis Soto');
+
+    expect(component.form.controls.invitadoPor.valid).toBeTrue();
   });
 
   it('muestra reunión cerrada y no renderiza el formulario', () => {
@@ -56,7 +66,7 @@ describe('BienvenidaPublicComponent', () => {
   it('distingue una inscripción duplicada', () => {
     service.inscribir.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     component.form.setValue({
-      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis',
+      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 meses', menosSeisMeses: true, bautizado: false, edad: 25,
     });
 

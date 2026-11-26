@@ -55,7 +55,7 @@ describe('BienvenidaService', () => {
     request.flush({ reunionNombre: 'Bienvenida', fecha: '2026-04-12', inscripcionesAbiertas: true });
 
     const body = {
-      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis',
+      nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '8 meses', menosSeisMeses: false, bautizado: true, edad: 29,
     };
     service.inscribir('token-publico', body).subscribe();

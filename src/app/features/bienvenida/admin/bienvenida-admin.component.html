@@ -69,7 +69,7 @@
               @for (inscripcion of inscripcionesFiltradas(); track inscripcion.id) {
                 <tr [class.outside]="fueraDelPerfil(inscripcion)">
                   <td><strong>{{ inscripcion.nombre }} {{ inscripcion.apellido }}</strong><small>{{ inscripcion.edad }} años · Inscrito {{ inscripcion.fechaInscripcion | date:'dd/MM/yyyy HH:mm' }}</small></td>
-                  <td><a [href]="'tel:' + inscripcion.telefono">{{ inscripcion.telefono }}</a><small>Invitado por {{ inscripcion.invitadoPor }}</small></td>
+                  <td><a [href]="'tel:' + inscripcion.telefono">{{ inscripcion.telefono }}</a><small>Líder GDC o invitador: {{ inscripcion.invitadoPor }}</small></td>
                   <td><span>{{ inscripcion.tiempoIglesia }}</span><small>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</small></td>
                   <td>@if (fueraDelPerfil(inscripcion)) { <span class="profile-alert">Fuera del perfil objetivo</span> } @else { <span class="profile-ok">Perfil objetivo</span> }</td>
                   <td><label class="attendance"><input type="checkbox" [checked]="inscripcion.asistio" [disabled]="asistenciasEnCurso().has(inscripcion.id)" (change)="actualizarAsistencia(inscripcion, !inscripcion.asistio)"><span>{{ inscripcion.asistio ? 'Presente' : 'Pendiente' }}</span></label></td>
@@ -84,7 +84,7 @@
             <article [class.outside]="fueraDelPerfil(inscripcion)">
               <div class="card-head"><div><strong>{{ inscripcion.nombre }} {{ inscripcion.apellido }}</strong><span>{{ inscripcion.edad }} años</span></div><label class="attendance"><input type="checkbox" [checked]="inscripcion.asistio" [disabled]="asistenciasEnCurso().has(inscripcion.id)" (change)="actualizarAsistencia(inscripcion, !inscripcion.asistio)"><span>{{ inscripcion.asistio ? 'Presente' : 'Pendiente' }}</span></label></div>
               @if (fueraDelPerfil(inscripcion)) { <span class="profile-alert">Fuera del perfil objetivo</span> } @else { <span class="profile-ok">Perfil objetivo</span> }
-              <dl><div><dt>Teléfono</dt><dd>{{ inscripcion.telefono }}</dd></div><div><dt>Invitado por</dt><dd>{{ inscripcion.invitadoPor }}</dd></div><div><dt>Tiempo en iglesia</dt><dd>{{ inscripcion.tiempoIglesia }}</dd></div><div><dt>Respuestas</dt><dd>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</dd></div></dl>
+              <dl><div><dt>Teléfono</dt><dd>{{ inscripcion.telefono }}</dd></div><div><dt>Líder GDC o invitador</dt><dd>{{ inscripcion.invitadoPor }}</dd></div><div><dt>Tiempo en iglesia</dt><dd>{{ inscripcion.tiempoIglesia }}</dd></div><div><dt>Respuestas</dt><dd>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</dd></div></dl>
             </article>
           }
         </div>

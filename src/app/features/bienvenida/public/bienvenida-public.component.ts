@@ -30,7 +30,11 @@ export class BienvenidaPublicComponent implements OnInit {
     nombre: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]),
     apellido: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]),
     telefono: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(30), TelefonoChilenoValidator.validarConCodigoPais()]),
-    invitadoPor: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(180)]),
+    invitadoPor: this.fb.nonNullable.control('', [
+      Validators.required,
+      Validators.maxLength(180),
+      Validators.pattern(/\S+\s+\S+/),
+    ]),
     tiempoIglesia: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(180)]),
     menosSeisMeses: this.fb.control<boolean | null>(null, Validators.required),
     bautizado: this.fb.control<boolean | null>(null, Validators.required),

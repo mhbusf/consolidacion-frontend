@@ -11,7 +11,7 @@ describe('BienvenidaAdminComponent', () => {
 
   const reunion: BienvenidaReunion = { id: 3, nombre: 'Bienvenida abril', fecha: '2026-04-12', estado: 'ABIERTO', publicToken: 'token-abc' };
   const fueraPerfil: BienvenidaInscripcion = {
-    id: 8, nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis',
+    id: 8, nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
     tiempoIglesia: '2 años', menosSeisMeses: false, bautizado: true, edad: 30,
     fechaInscripcion: '2026-04-01T10:00:00', perfilObjetivo: false, asistio: false, fechaAsistencia: null,
   };

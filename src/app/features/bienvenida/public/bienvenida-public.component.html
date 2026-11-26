@@ -41,9 +41,9 @@
           }
         </label>
 
-        <label>¿Quién te invitó? <span>*</span>
-          <input formControlName="invitadoPor" maxlength="180" placeholder="Nombre de la persona">
-          @if (form.controls.invitadoPor.touched && form.controls.invitadoPor.invalid) { <small>Indica quién te invitó.</small> }
+        <label>Nombre del líder de GDC o de quien te invitó <span>*</span>
+          <input formControlName="invitadoPor" autocomplete="name" maxlength="180" placeholder="Nombre y apellido">
+          @if (form.controls.invitadoPor.touched && form.controls.invitadoPor.invalid) { <small>Ingresa el nombre y apellido.</small> }
         </label>
 
         <label>¿Cuánto tiempo llevas en la iglesia? <span>*</span>
