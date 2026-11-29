@@ -33,24 +33,25 @@ describe('NavbarComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Plan de Vida Abundante');
   });
 
-  it('subdivide Plan de Vida Abundante en sus tres etapas para el superadministrador', () => {
+  it('agrupa todos los accesos de Plan de Vida Abundante en sus tres etapas', () => {
     currentUser.next(userWithRole('ROLE_SUPER_ADMIN'));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Plan de Vida Abundante');
-    const opciones = fixture.nativeElement.querySelectorAll('#submenu-encuentro > a');
-    expect(opciones.length).toBe(3);
-    expect(opciones[0].getAttribute('href')).toBe('/plan-vida-abundante/bienvenida');
-    expect(opciones[0].textContent).toContain('Bienvenida');
-    expect(opciones[1].getAttribute('href')).toBe('/encuentro-poder');
-    expect(opciones[1].textContent).toContain('Encuentro de Poder');
-    expect(opciones[2].getAttribute('href')).toBe('/plan-vida-abundante/discipulado');
-    expect(opciones[2].textContent).toContain('Discipulado');
+    const secciones = fixture.nativeElement.querySelectorAll('#submenu-encuentro > .nav-submenu-section');
+    expect(secciones.length).toBe(3);
+    expect(secciones[0].querySelector('.nav-submenu-title').textContent).toContain('1 Bienvenida');
+    expect(secciones[0].querySelector('a').getAttribute('href')).toBe('/plan-vida-abundante/bienvenida');
+    expect(secciones[1].querySelector('.nav-submenu-title').textContent).toContain('2 Encuentro de Poder');
+    expect(secciones[1].querySelectorAll('a').length).toBe(4);
+    expect(secciones[2].querySelector('.nav-submenu-title').textContent).toContain('3 Discipulado');
+    expect(secciones[2].querySelectorAll('a').length).toBe(2);
     expect(fixture.nativeElement.textContent).toContain('Dashboard');
-    expect(fixture.nativeElement.textContent).not.toContain('Dashboard de resultados');
-    expect(fixture.nativeElement.textContent).not.toContain('Portal de mentoría');
-    expect(fixture.nativeElement.textContent).not.toContain('Tomar asistencia');
-    expect(fixture.nativeElement.textContent).not.toContain('Portal de Discipulado');
+    expect(fixture.nativeElement.textContent).toContain('Dashboard de resultados');
+    expect(fixture.nativeElement.textContent).toContain('Portal de mentoría');
+    expect(fixture.nativeElement.textContent).toContain('Tomar asistencia');
+    expect(fixture.nativeElement.textContent).toContain('Panel de Discipulado');
+    expect(fixture.nativeElement.textContent).toContain('Portal de Discipulado');
   });
 
   it('mantiene accesibles el inicio y el cierre de sesión en el menú móvil', () => {

@@ -44,7 +44,21 @@
   @if (dashboard(); as data) {
     <section class="stats" aria-label="Indicadores del ciclo"><article class="stat"><strong>{{ data.inscritos }}</strong><span>Inscritos</span></article><article class="stat"><strong>{{ data.conDiscipulador }}</strong><span>Con discipulador</span></article><article class="stat"><strong>{{ data.graduados }}</strong><span>Graduados</span></article><article class="stat"><strong>{{ data.pendientes }}</strong><span>Pendientes</span></article><article class="stat"><strong>{{ data.excepcionales }}</strong><span>Excepcionales</span></article></section>
 
-    <section class="panel"><h2>Lecciones y códigos QR</h2><div class="lesson-list">@for (leccion of data.ciclo.lecciones; track leccion.id) { <div class="attendance-item"><span><strong>{{ leccion.orden }}. {{ leccion.nombre }}</strong><small>{{ leccion.fecha | date:'dd/MM/yyyy' }} · {{ presentes(leccion.id) }}/{{ data.inscritos }} presentes</small></span><div class="actions"><button class="button secondary small" type="button" (click)="copiarAsistencia(leccion)">Copiar enlace</button><button class="button secondary small" type="button" (click)="generarQrLeccion(leccion)">Generar QR</button></div></div> }</div></section>
+    <section class="panel"><h2>Lecciones y códigos QR</h2><div class="lesson-list">@for (leccion of data.ciclo.lecciones; track leccion.id) {
+      <div class="attendance-item lesson-admin-row">
+        @if (editandoLeccionId() === leccion.id) {
+          <form class="lesson-edit-form" [formGroup]="leccionForm" (ngSubmit)="guardarLeccion(leccion)">
+            <span class="lesson-number">{{ leccion.orden }}</span>
+            <label class="field"><span class="visually-hidden">Nombre de la lección</span><input formControlName="nombre" maxlength="120" [attr.aria-label]="'Nombre lección ' + leccion.orden"></label>
+            <label class="field"><span class="visually-hidden">Fecha de la lección</span><input type="date" formControlName="fecha" [attr.aria-label]="'Fecha lección ' + leccion.orden"></label>
+            <div class="actions compact"><button class="button small" type="submit" [disabled]="mutandoClave('leccion:' + leccion.id)">{{ mutandoClave('leccion:' + leccion.id) ? 'Guardando...' : 'Guardar' }}</button><button class="button secondary small" type="button" (click)="cancelarEdicionLeccion()">Cancelar</button></div>
+          </form>
+        } @else {
+          <span><strong>{{ leccion.orden }}. {{ leccion.nombre }}</strong><small>{{ leccion.fecha | date:'dd/MM/yyyy' }} · {{ presentes(leccion.id) }}/{{ data.inscritos }} presentes</small></span>
+          <div class="actions compact"><button class="button secondary small" type="button" (click)="iniciarEdicionLeccion(leccion)">Editar</button><button class="button secondary small" type="button" (click)="copiarAsistencia(leccion)">Copiar enlace</button><button class="button secondary small" type="button" (click)="generarQrLeccion(leccion)">Generar QR</button></div>
+        }
+      </div>
+    }</div></section>
 
     <section class="panel"><h2>Participantes</h2><div class="filters"><label class="field">Buscar<input [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Nombre, teléfono, comuna o líder"></label><label class="field">Estado<select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)"><option value="TODOS">Todos</option><option value="COMPLETO">Graduados</option><option value="PENDIENTE">Pendientes</option></select></label></div>
       <div class="table-wrap"><table><thead><tr><th>Participante</th><th>Contacto</th><th>Progreso</th><th>Discipulador</th><th>Asistencia</th></tr></thead><tbody>

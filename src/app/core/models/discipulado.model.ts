@@ -26,6 +26,11 @@ export interface CrearDiscipuladoCicloRequest {
   lecciones: Array<{ orden: number; nombre: string; fecha: string }>;
 }
 
+export interface EditarDiscipuladoLeccionRequest {
+  nombre: string;
+  fecha: string;
+}
+
 export interface DiscipuladoLeccionPublica {
   orden: number;
   nombre: string;

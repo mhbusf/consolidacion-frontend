@@ -48,6 +48,23 @@ describe('DiscipuladoService', () => {
     request.flush({});
   });
 
+  it('edita el nombre y la fecha de una lección', () => {
+    service.editarLeccion(4, 9, { nombre: 'Vida devocional', fecha: '2027-05-08' }).subscribe();
+
+    const request = http.expectOne(`${api}/ciclos/4/lecciones/9`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ nombre: 'Vida devocional', fecha: '2027-05-08' });
+    request.flush({ id: 9, orden: 3, nombre: 'Vida devocional', fecha: '2027-05-08', publicToken: 'token', estado: 'PROGRAMADA' });
+  });
+
+  it('exige una desasignación explícita al limpiar el discipulador', () => {
+    service.asignarDiscipulador(41, null).subscribe();
+
+    const request = http.expectOne(`${api}/inscripciones/41/discipulador`);
+    expect(request.request.body).toEqual({ discipuladorId: null, desasignar: true });
+    request.flush({});
+  });
+
   it('usa los endpoints públicos y codifica el token', () => {
     service.infoInscripcion('token con/segmento').subscribe();
 

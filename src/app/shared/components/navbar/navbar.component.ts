@@ -130,19 +130,44 @@ import { filter, map, startWith } from 'rxjs';
                 </button>
                 <div class="nav-submenu" id="submenu-encuentro">
                     @if (isSuperAdmin()) {
-                      <a routerLink="/plan-vida-abundante/bienvenida" routerLinkActive="active" (click)="closeMenus()">
-                        <span class="menu-icon">1</span>
-                        Bienvenida
-                      </a>
-                      <a routerLink="/encuentro-poder" routerLinkActive="active"
-                        [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
-                        <span class="menu-icon">2</span>
-                        Encuentro de Poder
-                      </a>
-                      <a routerLink="/plan-vida-abundante/discipulado" routerLinkActive="active" (click)="closeMenus()">
-                        <span class="menu-icon">3</span>
-                        Discipulado
-                      </a>
+                      <div class="nav-submenu-section">
+                        <div class="nav-submenu-title"><span>1</span> Bienvenida</div>
+                        <a routerLink="/plan-vida-abundante/bienvenida" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">✦</span>
+                          Panel de Bienvenida
+                        </a>
+                      </div>
+                      <div class="nav-submenu-section">
+                        <div class="nav-submenu-title"><span>2</span> Encuentro de Poder</div>
+                        <a routerLink="/encuentro-poder" routerLinkActive="active"
+                          [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
+                          <span class="menu-icon">⚡</span>
+                          Panel de Encuentro
+                        </a>
+                        <a routerLink="/encuentro-poder/reportes" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">▤</span>
+                          Dashboard de resultados
+                        </a>
+                        <a routerLink="/encuentro-poder/mentor" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">👥</span>
+                          Portal de mentoría
+                        </a>
+                        <a routerLink="/encuentro-poder/mentor/asistencia" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">✓</span>
+                          Tomar asistencia
+                        </a>
+                      </div>
+                      <div class="nav-submenu-section">
+                        <div class="nav-submenu-title"><span>3</span> Discipulado</div>
+                        <a routerLink="/plan-vida-abundante/discipulado" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">◆</span>
+                          Panel de Discipulado
+                        </a>
+                        <a routerLink="/discipulado/lider" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">◇</span>
+                          Portal de Discipulado
+                        </a>
+                      </div>
                     } @else {
                       @if (isMentor()) {
                         <a routerLink="/encuentro-poder/mentor" routerLinkActive="active" (click)="closeMenus()">
@@ -367,7 +392,7 @@ import { filter, map, startWith } from 'rxjs';
         position: absolute;
         top: calc(100% + 10px);
         left: 0;
-        min-width: 230px;
+        min-width: 280px;
         margin: 0;
         background: #ffffff;
         border: 1px solid #dbe4ee;
@@ -403,6 +428,37 @@ import { filter, map, startWith } from 'rxjs';
       .nav-submenu a.active {
         background: #dbeafe;
         color: #1e40af;
+      }
+
+      .nav-submenu-section + .nav-submenu-section {
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .nav-submenu-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 16px 7px;
+        color: #0f172a;
+        background: #f8fafc;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.01em;
+      }
+
+      .nav-submenu-title span {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        color: #1d4ed8;
+        background: #dbeafe;
+        font-size: 12px;
+      }
+
+      .nav-submenu-section a {
+        padding-left: 22px;
       }
 
       .nav-menu > li > a:hover {

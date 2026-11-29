@@ -56,10 +56,12 @@ export class DiscipuladoLiderComponent implements OnInit {
 
   seleccionar(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
+    this.sequence++;
     this.cicloId.set(value ? Number(value) : null);
     this.participantes.set([]);
     this.busqueda.set('');
-    this.cargarParticipantes();
+    if (value) this.cargarParticipantes();
+    else this.cargando.set(false);
   }
 
   cargarParticipantes(): void {

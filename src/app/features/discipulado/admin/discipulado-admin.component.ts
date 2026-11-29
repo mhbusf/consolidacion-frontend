@@ -46,6 +46,7 @@ export class DiscipuladoAdminComponent implements OnInit {
   private readonly errorMapper = inject(HttpErrorMapperService);
   private readonly destroyRef = inject(DestroyRef);
   private copyTimer?: ReturnType<typeof setTimeout>;
+  private dashboardSequence = 0;
 
   readonly cicloForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
@@ -65,6 +66,10 @@ export class DiscipuladoAdminComponent implements OnInit {
     liderGdc: ['', [Validators.required, Validators.maxLength(180), nombreCompleto]],
     motivo: ['', [Validators.required, Validators.maxLength(1000), textoNoVacio]],
   });
+  readonly leccionForm = this.fb.nonNullable.group({
+    nombre: ['', [Validators.required, Validators.maxLength(120), textoNoVacio]],
+    fecha: ['', Validators.required],
+  });
 
   readonly ciclos = signal<DiscipuladoCiclo[]>([]);
   readonly cicloId = signal<number | null>(null);
@@ -82,6 +87,7 @@ export class DiscipuladoAdminComponent implements OnInit {
   readonly error = signal('');
   readonly mensaje = signal('');
   readonly qr = signal<{ titulo: string; url: string; imagen: string } | null>(null);
+  readonly editandoLeccionId = signal<number | null>(null);
 
   readonly participantesFiltrados = computed(() => {
     const termino = this.normalizar(this.busqueda());
@@ -132,23 +138,63 @@ export class DiscipuladoAdminComponent implements OnInit {
 
   seleccionarCiclo(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
+    this.dashboardSequence++;
     this.cicloId.set(value ? Number(value) : null);
     this.dashboard.set(null);
     this.busqueda.set('');
-    this.cargarDashboard();
+    if (value) this.cargarDashboard();
+    else this.cargando.set(false);
   }
 
   cargarDashboard(): void {
     const id = this.cicloId();
     if (!id) return;
+    const sequence = ++this.dashboardSequence;
     this.cargando.set(true);
     this.error.set('');
     this.service.dashboard(id).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.cargando.set(false)),
+      finalize(() => { if (sequence === this.dashboardSequence) this.cargando.set(false); }),
     ).subscribe({
-      next: dashboard => this.dashboard.set(dashboard),
-      error: error => this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar el ciclo.' })),
+      next: dashboard => { if (sequence === this.dashboardSequence) this.dashboard.set(dashboard); },
+      error: error => {
+        if (sequence === this.dashboardSequence) {
+          this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar el ciclo.' }));
+        }
+      },
+    });
+  }
+
+  iniciarEdicionLeccion(leccion: DiscipuladoLeccion): void {
+    this.editandoLeccionId.set(leccion.id);
+    this.leccionForm.setValue({ nombre: leccion.nombre, fecha: leccion.fecha });
+  }
+
+  cancelarEdicionLeccion(): void {
+    this.editandoLeccionId.set(null);
+    this.leccionForm.reset();
+  }
+
+  guardarLeccion(leccion: DiscipuladoLeccion): void {
+    const cicloId = this.cicloId();
+    if (!cicloId || this.leccionForm.invalid) {
+      this.leccionForm.markAllAsTouched();
+      return;
+    }
+    const key = `leccion:${leccion.id}`;
+    if (this.mutando().has(key)) return;
+    this.iniciarMutacion(key);
+    const value = this.leccionForm.getRawValue();
+    this.service.editarLeccion(cicloId, leccion.id, { nombre: value.nombre.trim(), fecha: value.fecha }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.terminarMutacion(key)),
+    ).subscribe({
+      next: () => {
+        this.cancelarEdicionLeccion();
+        this.mensaje.set(`Lección ${leccion.orden} actualizada correctamente.`);
+        this.cargarDashboard();
+      },
+      error: error => this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible actualizar la lección.' })),
     });
   }
 

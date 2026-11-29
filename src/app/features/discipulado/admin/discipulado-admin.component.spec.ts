@@ -9,7 +9,7 @@ describe('DiscipuladoAdminComponent', () => {
   let fixture: ComponentFixture<DiscipuladoAdminComponent>;
 
   beforeEach(async () => {
-    const service = jasmine.createSpyObj<DiscipuladoService>('DiscipuladoService', ['ciclos', 'discipuladores', 'dashboard']);
+    const service = jasmine.createSpyObj<DiscipuladoService>('DiscipuladoService', ['ciclos', 'discipuladores', 'dashboard', 'editarLeccion']);
     service.ciclos.and.returnValue(of([]));
     service.discipuladores.and.returnValue(of([]));
     const comunaService = jasmine.createSpyObj<ComunaService>('ComunaService', ['listarTodas']);
@@ -108,5 +108,6 @@ describe('DiscipuladoAdminComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Ana Soto');
     expect(fixture.nativeElement.textContent).toContain('1/12');
     expect(fixture.nativeElement.textContent).toContain('Encuentro 2026');
+    expect(fixture.nativeElement.textContent).toContain('Editar');
   });
 });

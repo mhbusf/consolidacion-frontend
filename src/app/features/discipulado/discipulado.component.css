@@ -32,8 +32,11 @@ textarea{min-height:100px;resize:vertical}
 .button.small{min-height:34px;padding:7px 10px;font-size:.8rem}
 .button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.actions.compact{margin-top:0}
 .lesson-list{display:grid;gap:10px;margin-top:18px}
 .lesson-form-row{display:grid;grid-template-columns:44px minmax(180px,1fr) minmax(150px,220px);align-items:center;gap:10px}
+.lesson-admin-row{align-items:center}
+.lesson-edit-form{display:grid;grid-template-columns:40px minmax(180px,1fr) minmax(150px,220px) auto;align-items:center;gap:10px;width:100%}
 .lesson-number{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#dbeafe;color:#1e40af;font-weight:900}
 .filters{display:grid;grid-template-columns:minmax(220px,1fr) 220px;gap:12px;margin-bottom:18px}
 .table-wrap{overflow-x:auto;border:1px solid var(--border-color);border-radius:12px}
@@ -73,4 +76,4 @@ table{min-width:980px}
 .public-card .button{width:100%;margin-top:22px;background:#3b82f6}
 .requirement{margin:20px 0;padding:14px;border-left:4px solid #60a5fa;border-radius:8px;background:#172b48;color:#dbeafe}
 @media(max-width:900px){.stats,.attendance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}}
-@media(max-width:650px){.page{padding:22px 12px 48px}.heading{align-items:stretch;flex-direction:column}.toolbar{align-items:stretch;flex-direction:column}.toolbar label{min-width:0}.toolbar .button{width:100%}.form-grid,.filters{grid-template-columns:1fr}.field.full{grid-column:auto}.lesson-form-row{grid-template-columns:38px 1fr}.lesson-form-row input[type=date]{grid-column:2}.attendance-grid,.stats{grid-template-columns:1fr}.panel{padding:18px}.public-shell{padding:18px 12px}.public-card{padding:24px 18px}input,select,textarea{font-size:16px}}
+@media(max-width:650px){.page{padding:22px 12px 48px}.heading{align-items:stretch;flex-direction:column}.toolbar{align-items:stretch;flex-direction:column}.toolbar label{min-width:0}.toolbar .button{width:100%}.form-grid,.filters{grid-template-columns:1fr}.field.full{grid-column:auto}.lesson-form-row,.lesson-edit-form{grid-template-columns:38px 1fr}.lesson-form-row input[type=date],.lesson-edit-form input[type=date],.lesson-edit-form .actions{grid-column:2}.lesson-admin-row{align-items:stretch;flex-direction:column}.attendance-grid,.stats{grid-template-columns:1fr}.panel{padding:18px}.public-shell{padding:18px 12px}.public-card{padding:24px 18px}input,select,textarea{font-size:16px}}

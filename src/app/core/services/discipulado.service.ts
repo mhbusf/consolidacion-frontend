@@ -9,6 +9,7 @@ import {
   DiscipuladoAsistenciaPublicaRequest,
   DiscipuladoCiclo,
   DiscipuladoDashboard,
+  DiscipuladoLeccion,
   DiscipuladoFeedback,
   DiscipuladoInscripcionExcepcionalRequest,
   DiscipuladoInscripcionRequest,
@@ -17,6 +18,7 @@ import {
   DiscipuladoParticipante,
   DiscipuladoPublicoAsistencia,
   DiscipuladoPublicoCiclo,
+  EditarDiscipuladoLeccionRequest,
 } from '../models/discipulado.model';
 
 @Injectable({ providedIn: 'root' })
@@ -30,16 +32,16 @@ export class DiscipuladoService {
     return this.http.get<DiscipuladoPublicoCiclo>(`${this.publicApi}/ciclos/${encodeURIComponent(token)}`);
   }
 
-  inscribir(token: string, request: DiscipuladoInscripcionRequest): Observable<DiscipuladoParticipante> {
-    return this.http.post<DiscipuladoParticipante>(`${this.publicApi}/ciclos/${encodeURIComponent(token)}/inscripciones`, request);
+  inscribir(token: string, request: DiscipuladoInscripcionRequest): Observable<{ mensaje: string; yaInscrito: boolean }> {
+    return this.http.post<{ mensaje: string; yaInscrito: boolean }>(`${this.publicApi}/ciclos/${encodeURIComponent(token)}/inscripciones`, request);
   }
 
   infoAsistencia(token: string): Observable<DiscipuladoPublicoAsistencia> {
     return this.http.get<DiscipuladoPublicoAsistencia>(`${this.publicApi}/asistencia/${encodeURIComponent(token)}`);
   }
 
-  registrarAsistenciaPublica(token: string, request: DiscipuladoAsistenciaPublicaRequest): Observable<void> {
-    return this.http.post<void>(`${this.publicApi}/asistencia/${encodeURIComponent(token)}`, {
+  registrarAsistenciaPublica(token: string, request: DiscipuladoAsistenciaPublicaRequest): Observable<{ mensaje: string; yaRegistrada: boolean }> {
+    return this.http.post<{ mensaje: string; yaRegistrada: boolean }>(`${this.publicApi}/asistencia/${encodeURIComponent(token)}`, {
       nombreCompleto: `${request.nombre.trim()} ${request.apellido.trim()}`,
       telefono: request.telefono,
     });
@@ -51,6 +53,10 @@ export class DiscipuladoService {
 
   crearCiclo(request: CrearDiscipuladoCicloRequest): Observable<DiscipuladoCiclo> {
     return this.http.post<DiscipuladoCiclo>(`${this.api}/ciclos`, request);
+  }
+
+  editarLeccion(cicloId: number, leccionId: number, request: EditarDiscipuladoLeccionRequest): Observable<DiscipuladoLeccion> {
+    return this.http.put<DiscipuladoLeccion>(`${this.api}/ciclos/${cicloId}/lecciones/${leccionId}`, request);
   }
 
   cerrarCiclo(cicloId: number): Observable<void> {
@@ -74,7 +80,10 @@ export class DiscipuladoService {
   }
 
   asignarDiscipulador(inscripcionId: number, discipuladorId: number | null): Observable<DiscipuladoParticipante> {
-    return this.http.put<DiscipuladoParticipante>(`${this.api}/inscripciones/${inscripcionId}/discipulador`, { discipuladorId });
+    return this.http.put<DiscipuladoParticipante>(`${this.api}/inscripciones/${inscripcionId}/discipulador`, {
+      discipuladorId,
+      desasignar: discipuladorId === null,
+    });
   }
 
   ciclosLider(): Observable<DiscipuladoLiderCiclo[]> {
