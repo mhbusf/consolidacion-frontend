@@ -45,6 +45,8 @@ describe('NavbarComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Dashboard de resultados');
     expect(fixture.nativeElement.textContent).toContain('Portal de mentoría');
     expect(fixture.nativeElement.textContent).toContain('Tomar asistencia');
+    expect(fixture.nativeElement.textContent).toContain('Panel de Discipulado');
+    expect(fixture.nativeElement.textContent).toContain('Portal de Discipulado');
   });
 
   it('mantiene accesibles el inicio y el cierre de sesión en el menú móvil', () => {
@@ -102,6 +104,20 @@ describe('NavbarComponent', () => {
     expect(text).not.toContain('Panel de Encuentro');
     expect(text).not.toContain('Dashboard de resultados');
     expect(text).not.toContain('Bienvenida');
+  });
+
+  it('muestra solo el portal correspondiente a un DISCIPULADOR independiente', () => {
+    currentUser.next(userWithRole('ROLE_DISCIPULADOR'));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.querySelector('.nav-menu').textContent;
+    expect(text).toContain('Mis participantes de Discipulado');
+    expect(text).toContain('Cambiar Contraseña');
+    expect(text).not.toContain('Consolidación');
+    expect(text).not.toContain('Cafe con Jesus');
+    expect(text).not.toContain('Tomar asistencia');
+    expect(text).not.toContain('Panel de Discipulado');
+    expect(fixture.nativeElement.querySelector('.nav-brand a').getAttribute('href')).toBe('/discipulado/lider');
   });
 
   it('cierra el grupo desplegado con un segundo clic, clic exterior o Escape', () => {

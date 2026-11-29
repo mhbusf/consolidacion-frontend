@@ -47,12 +47,14 @@ export enum RoleName {
   ADMIN = 'ROLE_ADMIN',
   USER = 'ROLE_USER',
   MENTOR = 'ROLE_MENTOR',
+  DISCIPULADOR = 'ROLE_DISCIPULADOR',
 }
 
 export const ROLE_OPTIONS: ReadonlyArray<{ name: RoleName; label: string }> = [
   { name: RoleName.USER, label: 'Usuario' },
   { name: RoleName.ADMIN, label: 'Administrador' },
   { name: RoleName.MENTOR, label: 'Mentor' },
+  { name: RoleName.DISCIPULADOR, label: 'Discipulador' },
   { name: RoleName.SUPER_ADMIN, label: 'Superadministrador' },
 ];
 

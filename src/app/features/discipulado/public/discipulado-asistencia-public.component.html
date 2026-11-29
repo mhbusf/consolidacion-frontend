@@ -1,0 +1,23 @@
+<main class="public-shell">
+  <section class="public-card" aria-labelledby="titulo-asistencia">
+    <span class="eyebrow">Discipulado</span>
+    @if (info(); as data) {
+      <h1 id="titulo-asistencia">{{ data.leccionNombre }}</h1>
+      <p class="muted">{{ data.cicloNombre }} · {{ data.fecha | date:'dd/MM/yyyy' }}</p>
+      @if (!data.asistenciaHabilitada) { <p class="notice" role="status">La asistencia no está disponible en este momento.</p> }
+      @if (!registrada() && data.asistenciaHabilitada) {
+        <p class="muted">Ingresa exactamente los mismos datos usados en tu inscripción.</p>
+        <form [formGroup]="form" (ngSubmit)="enviar()">
+          <div class="form-grid">
+            <label class="field">Nombre *<input formControlName="nombre" autocomplete="given-name" maxlength="120"></label>
+            <label class="field">Apellido *<input formControlName="apellido" autocomplete="family-name" maxlength="120"></label>
+            <label class="field full">Teléfono chileno *<input type="tel" inputmode="tel" formControlName="telefono" autocomplete="tel" placeholder="56912345678">@if (form.controls.telefono.touched && form.controls.telefono.invalid) { <small class="field-error">Ingresa el teléfono de tu inscripción con código 56.</small> }</label>
+          </div>
+          <button class="button" type="submit" [disabled]="form.invalid || enviando()">{{ enviando() ? 'Registrando...' : 'Registrar asistencia' }}</button>
+        </form>
+      }
+      @if (registrada()) { <p class="success" role="status">Tu asistencia fue registrada correctamente.</p> }
+    } @else if (cargando()) { <p class="muted" role="status">Cargando lección...</p> }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  </section>
+</main>

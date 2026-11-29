@@ -138,6 +138,16 @@ export const routes: Routes = [
   },
 
   {
+    path: 'inscripcion-discipulado/:token',
+    loadComponent: () => import('./features/discipulado/public/discipulado-inscripcion-public.component').then(m => m.DiscipuladoInscripcionPublicComponent)
+  },
+
+  {
+    path: 'asistencia-discipulado/:token',
+    loadComponent: () => import('./features/discipulado/public/discipulado-asistencia-public.component').then(m => m.DiscipuladoAsistenciaPublicComponent)
+  },
+
+  {
     path: 'plan-vida-abundante/bienvenida',
     loadComponent: () => import('./features/bienvenida/admin/bienvenida-admin.component').then(m => m.BienvenidaAdminComponent),
     canActivate: [authGuard],
@@ -191,6 +201,27 @@ export const routes: Routes = [
     loadComponent: () => import('./features/encuentro-poder/mentor/mentor-participante-detail.component').then(m => m.MentorParticipanteDetailComponent),
     canActivate: [authGuard],
     data: { roles: ['ROLE_MENTOR', 'ROLE_SUPER_ADMIN'] }
+  },
+
+  {
+    path: 'plan-vida-abundante/discipulado',
+    loadComponent: () => import('./features/discipulado/admin/discipulado-admin.component').then(m => m.DiscipuladoAdminComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_SUPER_ADMIN'] }
+  },
+
+  {
+    path: 'discipulado/lider',
+    loadComponent: () => import('./features/discipulado/lider/discipulado-lider.component').then(m => m.DiscipuladoLiderComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_DISCIPULADOR', 'ROLE_SUPER_ADMIN'] }
+  },
+
+  {
+    path: 'discipulado/lider/participantes/:inscripcionId',
+    loadComponent: () => import('./features/discipulado/lider/discipulado-lider-detalle.component').then(m => m.DiscipuladoLiderDetalleComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_DISCIPULADOR', 'ROLE_SUPER_ADMIN'] }
   },
 
   { path: '**', redirectTo: '/login' }

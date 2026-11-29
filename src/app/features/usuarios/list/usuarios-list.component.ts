@@ -76,7 +76,7 @@ interface UsuarioConStats {
                         <span class="badge">{{ role.name.replace('ROLE_', '') }}</span>
                       }
                     </div>
-                    @if (esAdmin) {
+                    @if (esAdmin && (esSuperAdmin || !tieneRolDiscipulador(user.usuario))) {
                       <div class="role-editor" [attr.aria-label]="'Editar roles de ' + user.usuario.username">
                         @for (role of roleOptions; track role.name) {
                           <label>
@@ -388,7 +388,6 @@ export class UsuariosListComponent implements OnInit {
   busqueda = '';
   readonly esAdmin: boolean;
   readonly esSuperAdmin: boolean;
-  readonly roleOptions = ROLE_OPTIONS;
   readonly savingRoleIds = new Set<number>();
   modalAccion: 'password' | 'deactivate' | null = null;
   modalUsuario = '';
@@ -515,12 +514,22 @@ export class UsuariosListComponent implements OnInit {
     return user.roles.some(r => r.name === 'ROLE_MENTOR');
   }
 
+  tieneRolDiscipulador(user: User): boolean {
+    return user.roles.some(r => r.name === 'ROLE_DISCIPULADOR');
+  }
+
   esPerfilUsuario(user: User): boolean {
     return user.roles.length === 1 && user.roles[0].name === 'ROLE_USER';
   }
 
   tienePerfilProtegido(user: User): boolean {
-    return this.tieneRolMentor(user) || this.tieneRolSuperAdmin(user);
+    return this.tieneRolMentor(user) || this.tieneRolDiscipulador(user) || this.tieneRolSuperAdmin(user);
+  }
+
+  get roleOptions(): typeof ROLE_OPTIONS {
+    return this.esSuperAdmin
+      ? ROLE_OPTIONS
+      : ROLE_OPTIONS.filter(role => role.name !== RoleName.DISCIPULADOR);
   }
 
   nombreCompleto(user: User): string {

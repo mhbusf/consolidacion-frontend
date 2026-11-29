@@ -301,7 +301,6 @@ export class CrearUsuarioComponent {
   errorMessage = '';
   successMessage = '';
   isLoading = false;
-  readonly roleOptions = ROLE_OPTIONS;
   selectedRoles: RoleName[] = [];
   rolesTouched = false;
 
@@ -331,6 +330,12 @@ export class CrearUsuarioComponent {
 
   get esAdmin(): boolean {
     return this.authService.isAdmin();
+  }
+
+  get roleOptions(): typeof ROLE_OPTIONS {
+    return this.authService.isSuperAdmin()
+      ? ROLE_OPTIONS
+      : ROLE_OPTIONS.filter(role => role.name !== RoleName.DISCIPULADOR);
   }
 
   onSubmit(): void {

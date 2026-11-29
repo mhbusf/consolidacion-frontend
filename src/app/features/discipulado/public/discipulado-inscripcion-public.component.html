@@ -1,0 +1,25 @@
+<main class="public-shell">
+  <section class="public-card" aria-labelledby="titulo-inscripcion">
+    <span class="eyebrow">Plan de Vida Abundante</span>
+    <h1 id="titulo-inscripcion">Inscripción a Discipulado</h1>
+    @if (cicloNombre()) { <p class="muted">{{ cicloNombre() }}</p> }
+    <div class="requirement"><strong>Requisito de participación</strong><br>Para iniciar Discipulado debes haber completado Encuentro de Poder. El sistema confirmará este requisito al enviar tus datos.</div>
+
+    @if (cargando()) { <p class="muted" role="status">Preparando formulario...</p> }
+    @if (lecciones().length) { <details><summary>Ver calendario de 12 lecciones</summary><ol>@for (leccion of lecciones(); track leccion.orden) { <li>{{ leccion.nombre }} · {{ leccion.fecha | date:'dd/MM/yyyy' }}</li> }</ol></details> }
+    @if (abierto() === false) { <p class="notice" role="status">{{ mensajeCierre() }}</p> }
+    @if (!enviado() && abierto() !== false) {
+      <form [formGroup]="form" (ngSubmit)="enviar()">
+        <div class="form-grid">
+          <label class="field">Nombre *<input formControlName="nombre" autocomplete="given-name" maxlength="120">@if (form.controls.nombre.touched && form.controls.nombre.invalid) { <small class="field-error">Ingresa tu nombre.</small> }</label>
+          <label class="field">Apellido *<input formControlName="apellido" autocomplete="family-name" maxlength="120">@if (form.controls.apellido.touched && form.controls.apellido.invalid) { <small class="field-error">Ingresa tu apellido.</small> }</label>
+          <label class="field full">Teléfono chileno *<input type="tel" inputmode="tel" formControlName="telefono" autocomplete="tel" placeholder="56912345678">@if (form.controls.telefono.touched && form.controls.telefono.hasError('telefonoChileno11Digitos')) { <small class="field-error">Ingresa 11 dígitos incluyendo 56. Ejemplo: 56912345678.</small> }</label>
+          <label class="field full">Comuna *<select formControlName="comuna"><option value="">Selecciona una comuna</option>@for (grupo of comunas(); track grupo.provincia) { <optgroup [label]="grupo.provincia">@for (comuna of grupo.items; track comuna.id) { <option [value]="comuna.nombre">{{ comuna.nombre }}</option> }</optgroup> }</select>@if (form.controls.comuna.touched && form.controls.comuna.invalid) { <small class="field-error">Selecciona tu comuna.</small> }</label>
+          <label class="field full">Nombre completo de tu líder de GDC o de quien te invitó *<input formControlName="liderGdc" maxlength="180" autocomplete="off">@if (form.controls.liderGdc.touched && form.controls.liderGdc.invalid) { <small class="field-error">Ingresa nombre y apellido.</small> }</label>
+        </div>
+        <button class="button" type="submit" [disabled]="form.invalid || enviando() || abierto() !== true">{{ enviando() ? 'Enviando...' : 'Enviar inscripción' }}</button>
+      </form>
+    }
+    <div aria-live="polite">@if (mensaje()) { <p class="success">{{ mensaje() }}</p> } @if (error()) { <p class="error">{{ error() }}</p> }</div>
+  </section>
+</main>

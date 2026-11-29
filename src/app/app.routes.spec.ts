@@ -58,4 +58,18 @@ describe('rutas de Encuentro de Poder', () => {
     expect(adminRoute?.canActivate?.length).toBe(1);
     expect(typeof adminRoute?.loadComponent).toBe('function');
   });
+
+  it('configura rutas públicas, administrativas y de líder para Discipulado', () => {
+    const inscripcion = routes.find(route => route.path === 'inscripcion-discipulado/:token');
+    const asistencia = routes.find(route => route.path === 'asistencia-discipulado/:token');
+    const admin = routes.find(route => route.path === 'plan-vida-abundante/discipulado');
+    const lider = routes.filter(route => route.path?.startsWith('discipulado/lider'));
+
+    expect(inscripcion?.canActivate).toBeUndefined();
+    expect(asistencia?.canActivate).toBeUndefined();
+    expect(admin?.data?.['roles']).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(lider.length).toBe(2);
+    expect(lider.every(route => route.data?.['roles']?.includes('ROLE_DISCIPULADOR'))).toBeTrue();
+    expect(lider.every(route => route.data?.['roles']?.includes('ROLE_SUPER_ADMIN'))).toBeTrue();
+  });
 });

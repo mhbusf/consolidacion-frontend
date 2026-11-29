@@ -134,7 +134,8 @@ export class AuthService {
     const roles = new Set(user?.roles.map(role => role.name) ?? []);
     if (roles.has(roleName)) return true;
     if (roles.has(RoleName.SUPER_ADMIN)) {
-      return roleName === RoleName.ADMIN || roleName === RoleName.USER || roleName === RoleName.MENTOR;
+      return roleName === RoleName.ADMIN || roleName === RoleName.USER
+        || roleName === RoleName.MENTOR || roleName === RoleName.DISCIPULADOR;
     }
     return roleName === RoleName.USER && roles.has(RoleName.ADMIN);
   }
@@ -149,6 +150,10 @@ export class AuthService {
 
   isMentor(): boolean {
     return this.hasRole(RoleName.MENTOR);
+  }
+
+  isDiscipulador(): boolean {
+    return this.hasRole(RoleName.DISCIPULADOR);
   }
 
   mustChangePassword(): boolean {

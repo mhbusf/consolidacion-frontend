@@ -30,4 +30,12 @@ describe('ChangePasswordComponent navigation', () => {
     component.cancelar();
     expect(router.navigate).toHaveBeenCalledOnceWith(['/consolidados']);
   });
+
+  it('vuelve al portal de Discipulado para un discipulador independiente', () => {
+    auth.hasRole.withArgs(RoleName.DISCIPULADOR).and.returnValue(true);
+
+    component.cancelar();
+
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/discipulado/lider']);
+  });
 });

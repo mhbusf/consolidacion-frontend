@@ -44,6 +44,14 @@ describe('LoginComponent redirection', () => {
     expect(router.navigate).toHaveBeenCalledOnceWith(['/encuentro-poder/mentor']);
   });
 
+  it('envía a un discipulador independiente a su portal', () => {
+    auth.hasRole.withArgs(RoleName.DISCIPULADOR).and.returnValue(true);
+
+    (component as unknown as { redirectUser: () => void }).redirectUser();
+
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/discipulado/lider']);
+  });
+
   it('mantiene dashboard como destino de administradores', () => {
     auth.isAdmin.and.returnValue(true);
     auth.isMentor.and.returnValue(true);

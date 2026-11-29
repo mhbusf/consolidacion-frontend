@@ -1,0 +1,59 @@
+<main class="page">
+  <header class="heading">
+    <div><span class="eyebrow">Plan de Vida Abundante</span><h1>Discipulado</h1><p class="muted">Doce lecciones para acompañar, medir avance y completar el proceso.</p></div>
+    <button class="button" type="button" (click)="mostrarCreacion.set(!mostrarCreacion())">{{ mostrarCreacion() ? 'Cancelar creación' : 'Nuevo ciclo' }}</button>
+  </header>
+
+  @if (mostrarCreacion()) {
+    <section class="panel" aria-labelledby="nuevo-ciclo"><h2 id="nuevo-ciclo">Crear ciclo</h2><p class="muted">Define las 12 lecciones obligatorias. Las fechas deben avanzar en orden.</p>
+      <form [formGroup]="cicloForm" (ngSubmit)="crearCiclo()">
+        <label class="field">Nombre del ciclo *<input formControlName="nombre" maxlength="120" placeholder="Discipulado 2027 · Ciclo 1"></label>
+        <div formArrayName="lecciones" class="lesson-list">
+          @for (leccion of leccionesForm.controls; track $index) {
+            <div class="lesson-form-row" [formGroupName]="$index"><span class="lesson-number">{{ $index + 1 }}</span><label class="field"><span class="visually-hidden">Nombre lección {{ $index + 1 }}</span><input formControlName="nombre" [attr.aria-label]="'Nombre lección ' + ($index + 1)" maxlength="120"></label><label class="field"><span class="visually-hidden">Fecha lección {{ $index + 1 }}</span><input type="date" formControlName="fecha" [attr.aria-label]="'Fecha lección ' + ($index + 1)"></label></div>
+          }
+        </div>
+        @if (leccionesForm.touched && leccionesForm.hasError('fechasNoCronologicas')) { <p class="error">Cada lección debe tener una fecha posterior a la anterior.</p> }
+        <div class="actions"><button class="button" type="submit" [disabled]="guardando()">{{ guardando() ? 'Creando...' : 'Crear ciclo de 12 lecciones' }}</button></div>
+      </form>
+    </section>
+  }
+
+  <section class="toolbar" aria-label="Controles del ciclo">
+    <label class="field">Ciclo<select [value]="cicloId() ?? ''" (change)="seleccionarCiclo($event)"><option value="">Selecciona un ciclo</option>@for (ciclo of ciclos(); track ciclo.id) { <option [value]="ciclo.id">{{ ciclo.nombre }} · {{ ciclo.estado }}</option> }</select></label>
+    @if (dashboard(); as data) {
+      <button class="button secondary" type="button" (click)="copiarInscripcion()">Copiar inscripción</button>
+      <button class="button secondary" type="button" (click)="generarQrInscripcion()">QR inscripción</button>
+      <button class="button secondary" type="button" (click)="mostrarExcepcional.set(!mostrarExcepcional())" [disabled]="data.ciclo.estado === 'CERRADO'">Inscripción excepcional</button>
+      <button class="button danger" type="button" (click)="cerrarCiclo()" [disabled]="data.ciclo.estado === 'CERRADO' || cerrando()">{{ cerrando() ? 'Cerrando...' : data.ciclo.estado === 'CERRADO' ? 'Ciclo cerrado' : 'Cerrar ciclo' }}</button>
+    }
+  </section>
+
+  <div aria-live="polite">@if (mensaje()) { <p class="success">{{ mensaje() }}</p> } @if (error()) { <p class="error">{{ error() }}</p> } @if (cargando()) { <p class="notice">Actualizando información...</p> }</div>
+
+  @if (mostrarExcepcional()) {
+    <section class="panel"><h2>Inscripción excepcional</h2><p class="muted">Disponible para una persona existente en Encuentro que no cumple automáticamente el requisito. El motivo y el responsable quedarán auditados.</p>
+      <form [formGroup]="excepcionalForm" (ngSubmit)="inscribirExcepcional()"><div class="form-grid">
+        <label class="field">Nombre *<input formControlName="nombre" maxlength="120"></label><label class="field">Apellido *<input formControlName="apellido" maxlength="120"></label>
+        <label class="field">Teléfono *<input type="tel" formControlName="telefono" placeholder="56912345678"></label><label class="field">Comuna *<select formControlName="comuna"><option value="">Selecciona una comuna</option>@for (grupo of comunas(); track grupo.provincia) { <optgroup [label]="grupo.provincia">@for (comuna of grupo.items; track comuna.id) { <option [value]="comuna.nombre">{{ comuna.nombre }}</option> }</optgroup> }</select></label>
+        <label class="field full">Nombre y apellido del líder GDC o invitador *<input formControlName="liderGdc" maxlength="180">@if (excepcionalForm.controls.liderGdc.touched && excepcionalForm.controls.liderGdc.invalid) { <small class="field-error">Ingresa nombre y apellido.</small> }</label><label class="field full">Motivo de excepción *<textarea formControlName="motivo" maxlength="1000"></textarea>@if (excepcionalForm.controls.motivo.touched && excepcionalForm.controls.motivo.invalid) { <small class="field-error">Explica el motivo de esta inscripción.</small> }</label>
+      </div><div class="actions"><button class="button" type="submit" [disabled]="guardando()">{{ guardando() ? 'Registrando...' : 'Registrar excepción' }}</button></div></form>
+    </section>
+  }
+
+  @if (dashboard(); as data) {
+    <section class="stats" aria-label="Indicadores del ciclo"><article class="stat"><strong>{{ data.inscritos }}</strong><span>Inscritos</span></article><article class="stat"><strong>{{ data.conDiscipulador }}</strong><span>Con discipulador</span></article><article class="stat"><strong>{{ data.graduados }}</strong><span>Graduados</span></article><article class="stat"><strong>{{ data.pendientes }}</strong><span>Pendientes</span></article><article class="stat"><strong>{{ data.excepcionales }}</strong><span>Excepcionales</span></article></section>
+
+    <section class="panel"><h2>Lecciones y códigos QR</h2><div class="lesson-list">@for (leccion of data.ciclo.lecciones; track leccion.id) { <div class="attendance-item"><span><strong>{{ leccion.orden }}. {{ leccion.nombre }}</strong><small>{{ leccion.fecha | date:'dd/MM/yyyy' }} · {{ presentes(leccion.id) }}/{{ data.inscritos }} presentes</small></span><div class="actions"><button class="button secondary small" type="button" (click)="copiarAsistencia(leccion)">Copiar enlace</button><button class="button secondary small" type="button" (click)="generarQrLeccion(leccion)">Generar QR</button></div></div> }</div></section>
+
+    <section class="panel"><h2>Participantes</h2><div class="filters"><label class="field">Buscar<input [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Nombre, teléfono, comuna o líder"></label><label class="field">Estado<select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)"><option value="TODOS">Todos</option><option value="COMPLETO">Graduados</option><option value="PENDIENTE">Pendientes</option></select></label></div>
+      <div class="table-wrap"><table><thead><tr><th>Participante</th><th>Contacto</th><th>Progreso</th><th>Discipulador</th><th>Asistencia</th></tr></thead><tbody>
+        @for (participante of participantesFiltrados(); track participante.id) {
+          <tr><td><span class="person-name">{{ nombreParticipante(participante) }}</span><span class="person-meta">{{ participante.comuna }} · Invitó: {{ participante.liderGdc }}</span>@if (participante.excepcional) { <span class="status">Excepción: {{ participante.motivoExcepcion }}</span> } @else if (participante.evidenciaEncuentro) { <span class="person-meta">Encuentro: {{ participante.evidenciaEncuentro.cicloNombre }}</span> }</td><td><a [href]="telefonoHref(participante.telefono)">{{ participante.telefono }}</a></td><td><div class="progress"><div class="progress-track"><i [style.width.%]="participante.progreso.porcentaje"></i></div><strong>{{ progreso(participante) }}/{{ participante.progreso.totalLecciones }}</strong></div><span class="status" [class.complete]="participante.progreso.estado === 'COMPLETO'">{{ participante.progreso.estado === 'COMPLETO' ? 'Graduado' : 'Pendiente' }}</span></td><td><select [value]="participante.discipulador?.id ?? ''" (change)="asignar(participante, $event)" [disabled]="mutandoClave('asignacion:' + participante.id)" [attr.aria-label]="'Discipulador de ' + nombreParticipante(participante)"><option value="">Sin asignar</option>@for (opcion of discipuladores(); track opcion.id) { <option [value]="opcion.id">{{ nombreDiscipulador(opcion) }}</option> }</select></td><td><details><summary>Ver 12 lecciones</summary><div class="attendance-grid">@for (asistencia of participante.progreso.asistencias; track asistencia.leccionId) { <div class="attendance-item"><span><strong>{{ asistencia.orden }}. {{ asistencia.leccionNombre }}</strong><small>{{ asistencia.fecha | date:'dd/MM/yyyy' }}</small></span><button class="toggle" [class.present]="asistencia.asistio" type="button" (click)="cambiarAsistencia(participante, asistencia)" [disabled]="!asistencia.puedeModificar || mutandoClave('asistencia:' + participante.id + ':' + asistencia.leccionId)" [attr.aria-label]="(asistencia.asistio ? 'Quitar' : 'Marcar') + ' asistencia de ' + nombreParticipante(participante) + ' en ' + asistencia.leccionNombre">{{ asistencia.asistio ? 'Presente' : asistencia.puedeModificar ? 'Ausente' : 'Programada' }}</button></div> }</div></details></td></tr>
+        } @empty { <tr><td colspan="5">No hay participantes para estos filtros.</td></tr> }
+      </tbody></table></div>
+    </section>
+  }
+
+  @if (qr(); as codigo) { <div class="qr-backdrop" (click)="qr.set(null)"><section class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title" (click)="$event.stopPropagation()"><button class="close" type="button" aria-label="Cerrar QR" (click)="qr.set(null)">×</button><h2 id="qr-title">{{ codigo.titulo }}</h2><img [src]="codigo.imagen" [alt]="'Código QR para ' + codigo.titulo"><div class="actions"><button class="button" type="button" (click)="descargarQr()">Descargar PNG</button></div><small>{{ codigo.url }}</small></section></div> }
+</main>

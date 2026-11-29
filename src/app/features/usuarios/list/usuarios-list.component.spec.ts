@@ -67,6 +67,19 @@ describe('UsuariosListComponent permisos', () => {
     ]);
   });
 
+  it('trata el perfil Discipulador como protegido', () => {
+    const user: User = {
+      id: 8,
+      username: 'discipulador',
+      email: 'discipulador@example.com',
+      enabled: true,
+      roles: [{ id: 9, name: RoleName.DISCIPULADOR }],
+    };
+
+    expect(fixture.componentInstance.tienePerfilProtegido(user)).toBeTrue();
+    expect(fixture.componentInstance.tieneRolDiscipulador(user)).toBeTrue();
+  });
+
   it('muestra un mensaje seguro al fallar la desactivación', () => {
     auth.deleteUser.and.returnValue(throwError(() => new HttpErrorResponse({
       status: 409,

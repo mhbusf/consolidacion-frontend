@@ -265,9 +265,10 @@ export class ChangePasswordComponent {
   }
 
   cancelar(): void {
-    const destino = this.authService.isMentor() && !this.authService.hasRole(RoleName.USER)
-      ? '/encuentro-poder/mentor'
-      : '/consolidados';
+    const esLiderSinUsuario = !this.authService.hasRole(RoleName.USER);
+    const destino = this.authService.hasRole(RoleName.DISCIPULADOR) && esLiderSinUsuario
+      ? '/discipulado/lider'
+      : this.authService.isMentor() && esLiderSinUsuario ? '/encuentro-poder/mentor' : '/consolidados';
     this.router.navigate([destino]);
   }
 }

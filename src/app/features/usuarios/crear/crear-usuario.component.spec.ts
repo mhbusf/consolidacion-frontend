@@ -14,8 +14,9 @@ describe('CrearUsuarioComponent roles', () => {
   let notifications: jasmine.SpyObj<NotificationService>;
 
   beforeEach(async () => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['isAdmin', 'register']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['isAdmin', 'isSuperAdmin', 'register']);
     auth.isAdmin.and.returnValue(true);
+    auth.isSuperAdmin.and.returnValue(true);
     auth.register.and.returnValue(of({
       id: 1,
       username: 'mentor1',
@@ -44,7 +45,15 @@ describe('CrearUsuarioComponent roles', () => {
     expect(labels).toContain('Usuario');
     expect(labels).toContain('Administrador');
     expect(labels).toContain('Mentor');
+    expect(labels).toContain('Discipulador');
     expect(labels).toContain('Superadministrador');
+  });
+
+  it('oculta el rol Discipulador a un administrador que no es superadministrador', () => {
+    auth.isSuperAdmin.and.returnValue(false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Discipulador');
   });
 
   it('crea los roles de forma atómica y normaliza dependencias', fakeAsync(() => {

@@ -12,13 +12,14 @@ describe('AuthService roles', () => {
     localStorage.clear();
   });
 
-  it('hace que SUPER_ADMIN herede ADMIN, USER y MENTOR', () => {
+  it('hace que SUPER_ADMIN herede ADMIN, USER, MENTOR y DISCIPULADOR', () => {
     service = serviceWithRole(RoleName.SUPER_ADMIN);
 
     expect(service.isSuperAdmin()).toBeTrue();
     expect(service.isAdmin()).toBeTrue();
     expect(service.hasRole(RoleName.USER)).toBeTrue();
     expect(service.hasRole(RoleName.MENTOR)).toBeTrue();
+    expect(service.hasRole(RoleName.DISCIPULADOR)).toBeTrue();
   });
 
   it('mantiene MENTOR independiente de USER y ADMIN', () => {
@@ -33,6 +34,15 @@ describe('AuthService roles', () => {
   it('no concede MENTOR a un administrador comun', () => {
     service = serviceWithRole(RoleName.ADMIN);
 
+    expect(service.isMentor()).toBeFalse();
+  });
+
+  it('mantiene DISCIPULADOR independiente de USER, ADMIN y MENTOR', () => {
+    service = serviceWithRole(RoleName.DISCIPULADOR);
+
+    expect(service.isDiscipulador()).toBeTrue();
+    expect(service.hasRole(RoleName.USER)).toBeFalse();
+    expect(service.isAdmin()).toBeFalse();
     expect(service.isMentor()).toBeFalse();
   });
 

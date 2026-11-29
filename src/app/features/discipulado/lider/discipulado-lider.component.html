@@ -1,0 +1,13 @@
+<main class="page">
+  <header class="heading"><div><span class="eyebrow">Portal de discipuladores</span><h1>Mis participantes</h1><p class="muted">Acompaña el avance de las doce lecciones y registra feedback.</p></div></header>
+  <section class="toolbar"><label class="field">Ciclo<select [value]="cicloId() ?? ''" (change)="seleccionar($event)"><option value="">Selecciona un ciclo</option>@for (ciclo of ciclos(); track ciclo.id) { <option [value]="ciclo.id">{{ ciclo.nombre }} · {{ ciclo.estado }}</option> }</select></label><label class="field">Buscar participante<input [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Nombre, teléfono o comuna"></label></section>
+  <div aria-live="polite">@if (cargando()) { <p class="notice">Cargando participantes...</p> } @if (error()) { <p class="error">{{ error() }}</p> }</div>
+  @if (!cargando() || participantes().length) {
+    <section class="stats"><article class="stat"><strong>{{ participantes().length }}</strong><span>Asignados</span></article><article class="stat"><strong>{{ completados() }}</strong><span>Completados</span></article><article class="stat"><strong>{{ participantes().length - completados() }}</strong><span>Pendientes</span></article><article class="stat"><strong>12</strong><span>Lecciones obligatorias</span></article></section>
+    <section class="cards" aria-label="Participantes asignados">
+      @for (participante of filtrados(); track participante.id) {
+        <article class="participant-card"><header><div><h2>{{ nombreParticipante(participante) }}</h2><span class="person-meta">{{ participante.comuna }}</span></div><span class="status" [class.complete]="participante.progreso.estado === 'COMPLETO'">{{ participante.progreso.estado === 'COMPLETO' ? 'Graduado' : 'Pendiente' }}</span></header><div class="contact"><a [href]="telefonoHref(participante.telefono)">{{ participante.telefono }}</a><span>Invitó: {{ participante.liderGdc }}</span></div><div class="progress"><div class="progress-track"><i [style.width.%]="participante.progreso.porcentaje"></i></div><strong>{{ progreso(participante) }}/{{ participante.progreso.totalLecciones }}</strong></div><div class="actions"><a class="button" [routerLink]="['/discipulado/lider/participantes', participante.id]">Ver seguimiento</a></div></article>
+      } @empty { <div class="panel"><p class="muted">No hay participantes asignados para este ciclo o búsqueda.</p></div> }
+    </section>
+  }
+</main>
