@@ -129,40 +129,37 @@ import { filter, map, startWith } from 'rxjs';
                   <span class="dropdown-arrow">▼</span>
                 </button>
                 <div class="nav-submenu" id="submenu-encuentro">
-                   @if (isSuperAdmin()) {
+                    @if (isSuperAdmin()) {
                       <a routerLink="/plan-vida-abundante/bienvenida" routerLinkActive="active" (click)="closeMenus()">
-                        <span class="menu-icon">✦</span>
+                        <span class="menu-icon">1</span>
                         Bienvenida
                       </a>
                       <a routerLink="/encuentro-poder" routerLinkActive="active"
                         [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
-                        <span class="menu-icon">⚡</span>
-                        Panel de Encuentro
+                        <span class="menu-icon">2</span>
+                        Encuentro de Poder
                       </a>
-                       <a routerLink="/encuentro-poder/reportes" routerLinkActive="active" (click)="closeMenus()">
-                        <span class="menu-icon">▤</span>
-                         Dashboard de resultados
-                       </a>
-                       <a routerLink="/plan-vida-abundante/discipulado" routerLinkActive="active" (click)="closeMenus()">
-                         <span class="menu-icon">◆</span>
-                         Panel de Discipulado
-                       </a>
-                     }
-                    @if (isMentor()) {
-                    <a routerLink="/encuentro-poder/mentor" routerLinkActive="active" (click)="closeMenus()">
-                     <span class="menu-icon">👥</span>
-                     Portal de mentoría
-                   </a>
-                   <a routerLink="/encuentro-poder/mentor/asistencia" routerLinkActive="active" (click)="closeMenus()">
-                     <span class="menu-icon">✓</span>
-                      Tomar asistencia
-                    </a>
-                    }
-                    @if (isDiscipulador()) {
-                      <a routerLink="/discipulado/lider" routerLinkActive="active" (click)="closeMenus()">
-                        <span class="menu-icon">◇</span>
-                        Portal de Discipulado
+                      <a routerLink="/plan-vida-abundante/discipulado" routerLinkActive="active" (click)="closeMenus()">
+                        <span class="menu-icon">3</span>
+                        Discipulado
                       </a>
+                    } @else {
+                      @if (isMentor()) {
+                        <a routerLink="/encuentro-poder/mentor" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">👥</span>
+                          Portal de mentoría
+                        </a>
+                        <a routerLink="/encuentro-poder/mentor/asistencia" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">✓</span>
+                          Tomar asistencia
+                        </a>
+                      }
+                      @if (isDiscipulador()) {
+                        <a routerLink="/discipulado/lider" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">◇</span>
+                          Portal de Discipulado
+                        </a>
+                      }
                     }
                 </div>
               </li>
