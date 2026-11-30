@@ -27,9 +27,17 @@
           <div class="summary-row"><strong>{{ item.anio }}</strong><span>{{ item.bautizados }} bautizados</span><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes</small></div>
         }
       </article>
-      <article class="summary-card"><h3>Por red</h3>
-        @if (!dashboard().porRed.length) { <p class="muted">Aún no hay resultados.</p> }
-        @for (item of dashboard().porRed; track item.redId) {
+      <article class="summary-card">
+        <div class="summary-card-heading"><h3>Redes por año</h3>
+          @if (dashboard().porAnio.length) {
+            <label class="summary-year-filter">Año<select [value]="anioRedSeleccionado()" #anioRed (change)="seleccionarAnioRed(+anioRed.value)">
+              @for (item of dashboard().porAnio; track item.anio) { <option [value]="item.anio">{{ item.anio }}</option> }
+            </select></label>
+          }
+        </div>
+        @if (cargandoRedesAnio()) { <p class="muted">Cargando redes del año...</p> }
+        @else if (!redesDelAnio().length) { <p class="muted">Aún no hay resultados para este año.</p> }
+        @for (item of redesDelAnio(); track item.redId) {
           <div class="summary-row"><strong>{{ item.red }}</strong><span>{{ item.bautizados }} bautizados</span><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes</small></div>
         }
       </article>

@@ -8,6 +8,7 @@ import {
   BautismoInscripcion,
   BautismoJornada,
   BautismoRed,
+  BautismoResumenRed,
   BautismoResultado,
 } from '../../../core/models/bautismo.model';
 import { BautismoService } from '../../../core/services/bautismo.service';
@@ -39,6 +40,7 @@ export class BautismoAdminComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private loadSequence = 0;
   private dashboardSequence = 0;
+  private redesAnioSequence = 0;
 
   readonly jornadaForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -54,10 +56,13 @@ export class BautismoAdminComponent implements OnInit {
   readonly inscripciones = signal<BautismoInscripcion[]>([]);
   readonly redes = signal<BautismoRed[]>([]);
   readonly dashboard = signal<BautismoDashboard>(DASHBOARD_VACIO);
+  readonly anioRedSeleccionado = signal<number | null>(null);
+  readonly redesDelAnio = signal<BautismoResumenRed[]>([]);
   readonly busqueda = signal('');
   readonly filtro = signal<FiltroResultado>('TODOS');
   readonly cargando = signal(true);
   readonly cargandoInscripciones = signal(false);
+  readonly cargandoRedesAnio = signal(false);
   readonly creandoJornada = signal(false);
   readonly creandoRed = signal(false);
   readonly cerrando = signal(false);
@@ -203,6 +208,12 @@ export class BautismoAdminComponent implements OnInit {
     });
   }
 
+  seleccionarAnioRed(anio: number): void {
+    if (anio === this.anioRedSeleccionado()) return;
+    this.anioRedSeleccionado.set(anio);
+    this.cargarRedesPorAnio(anio);
+  }
+
   async copiarEnlace(): Promise<void> {
     if (!this.urlPublica()) return;
     try {
@@ -244,10 +255,43 @@ export class BautismoAdminComponent implements OnInit {
   private cargarDashboard(): void {
     const sequence = ++this.dashboardSequence;
     this.service.dashboard().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: dashboard => { if (sequence === this.dashboardSequence) this.dashboard.set(dashboard); },
+      next: dashboard => {
+        if (sequence !== this.dashboardSequence) return;
+        this.dashboard.set(dashboard);
+        const anios = dashboard.porAnio.map(item => item.anio);
+        const seleccionado = this.anioRedSeleccionado();
+        const anio = seleccionado !== null && anios.includes(seleccionado) ? seleccionado : (anios[0] ?? null);
+        this.anioRedSeleccionado.set(anio);
+        if (anio === null) {
+          this.redesDelAnio.set([]);
+        } else {
+          this.cargarRedesPorAnio(anio);
+        }
+      },
       error: error => {
         if (sequence === this.dashboardSequence) {
           this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar el dashboard.' }));
+        }
+      },
+    });
+  }
+
+  private cargarRedesPorAnio(anio: number): void {
+    const sequence = ++this.redesAnioSequence;
+    this.cargandoRedesAnio.set(true);
+    this.service.dashboard(anio).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => { if (sequence === this.redesAnioSequence) this.cargandoRedesAnio.set(false); }),
+    ).subscribe({
+      next: dashboard => {
+        if (sequence === this.redesAnioSequence && anio === this.anioRedSeleccionado()) {
+          this.redesDelAnio.set(dashboard.porRed);
+        }
+      },
+      error: error => {
+        if (sequence === this.redesAnioSequence) {
+          this.redesDelAnio.set([]);
+          this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar las redes del año.' }));
         }
       },
     });

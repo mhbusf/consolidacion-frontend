@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
-import { BautismoInscripcion } from '../../../core/models/bautismo.model';
+import { BautismoDashboard, BautismoInscripcion } from '../../../core/models/bautismo.model';
 import { BautismoService } from '../../../core/services/bautismo.service';
 import { HttpErrorMapperService } from '../../../core/services/http-error-mapper.service';
 import { BautismoAdminComponent } from './bautismo-admin.component';
@@ -53,6 +53,37 @@ describe('BautismoAdminComponent', () => {
     expect(component.inscripciones()).toEqual([]);
     segunda.next([inscripcion(2, 2)]);
     expect(component.inscripciones().map(item => item.id)).toEqual([2]);
+  });
+
+  it('muestra las redes del año más reciente y permite cambiarlo', () => {
+    const dashboard: BautismoDashboard = {
+      inscritos: 254, pendientes: 0, bautizados: 254, noBautizados: 0,
+      porAnio: [
+        { anio: 2026, inscritos: 85, pendientes: 0, bautizados: 85, noBautizados: 0 },
+        { anio: 2025, inscritos: 87, pendientes: 0, bautizados: 87, noBautizados: 0 },
+      ],
+      porRed: [],
+    };
+    service.dashboard.and.callFake((anio?: number) => of({
+      ...dashboard,
+      porRed: anio === 2025
+        ? [{ redId: 2, red: 'Pastor José Ferrada', inscritos: 30, pendientes: 0, bautizados: 30, noBautizados: 0 }]
+        : anio === 2026
+          ? [{ redId: 1, red: 'Ministerio infantil', inscritos: 6, pendientes: 0, bautizados: 6, noBautizados: 0 }]
+          : [],
+    }));
+
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.anioRedSeleccionado()).toBe(2026);
+    expect(component.redesDelAnio().map(item => item.red)).toEqual(['Ministerio infantil']);
+    expect(service.dashboard).toHaveBeenCalledWith(2026);
+
+    component.seleccionarAnioRed(2025);
+
+    expect(component.redesDelAnio().map(item => item.red)).toEqual(['Pastor José Ferrada']);
+    expect(service.dashboard).toHaveBeenCalledWith(2025);
   });
 
   function inscripcion(id: number, jornadaId: number): BautismoInscripcion {
