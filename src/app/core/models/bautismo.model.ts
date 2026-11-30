@@ -52,9 +52,9 @@ export interface BautismoInscripcion {
   anio: number;
   fecha: string | null;
   nombreCompleto: string;
-  telefono: string;
+  telefono: string | null;
   edad: number | null;
-  servidorGdc: string;
+  servidorGdc: string | null;
   redId: number;
   red: string;
   horarioId: number | null;

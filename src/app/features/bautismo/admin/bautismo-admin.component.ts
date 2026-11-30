@@ -86,7 +86,7 @@ export class BautismoAdminComponent implements OnInit {
     const texto = this.busqueda().trim().toLocaleLowerCase('es');
     const filtro = this.filtro();
     return this.inscripciones().filter(item => {
-      const coincide = !texto || `${item.nombreCompleto} ${item.telefono} ${item.servidorGdc} ${item.red}`
+      const coincide = !texto || `${item.nombreCompleto} ${item.telefono ?? ''} ${item.servidorGdc ?? ''} ${item.red}`
         .toLocaleLowerCase('es').includes(texto);
       return coincide && (filtro === 'TODOS' || item.resultado === filtro);
     });
