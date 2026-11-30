@@ -42,6 +42,8 @@ describe('NavbarComponent', () => {
     expect(secciones.length).toBe(3);
     expect(secciones[0].querySelector('.nav-submenu-title').textContent).toContain('1 Bienvenida');
     expect(secciones[0].querySelector('a').getAttribute('href')).toBe('/plan-vida-abundante/bienvenida');
+    expect(secciones[0].querySelectorAll('a').length).toBe(2);
+    expect(secciones[0].querySelectorAll('a')[1].getAttribute('href')).toBe('/plan-vida-abundante/bautismos');
     expect(secciones[1].querySelector('.nav-submenu-title').textContent).toContain('2 Encuentro de Poder');
     expect(secciones[1].querySelectorAll('a').length).toBe(4);
     expect(secciones[2].querySelector('.nav-submenu-title').textContent).toContain('3 Discipulado');
@@ -52,6 +54,7 @@ describe('NavbarComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Tomar asistencia');
     expect(fixture.nativeElement.textContent).toContain('Panel de Discipulado');
     expect(fixture.nativeElement.textContent).toContain('Portal de Discipulado');
+    expect(fixture.nativeElement.textContent).toContain('Panel de Bautismos');
   });
 
   it('mantiene accesibles el inicio y el cierre de sesión en el menú móvil', () => {

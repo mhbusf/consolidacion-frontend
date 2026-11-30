@@ -136,6 +136,10 @@ import { filter, map, startWith } from 'rxjs';
                           <span class="menu-icon">✦</span>
                           Panel de Bienvenida
                         </a>
+                        <a routerLink="/plan-vida-abundante/bautismos" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">◉</span>
+                          Panel de Bautismos
+                        </a>
                       </div>
                       <div class="nav-submenu-section">
                         <div class="nav-submenu-title"><span>2</span> Encuentro de Poder</div>

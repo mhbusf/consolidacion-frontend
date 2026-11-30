@@ -1,0 +1,89 @@
+<main class="baptism-page">
+  <section class="form-shell">
+    <header class="form-header">
+      <div class="accent"></div>
+      <span class="eyebrow">Plan de Vida Abundante</span>
+      <h1>Inscripción Bautismos</h1>
+      @if (jornadaNombre()) {
+        <p class="journey">{{ jornadaNombre() }}</p>
+        @if (fecha()) { <p class="date">{{ fecha() | date:'dd/MM/yyyy' }}</p> }
+      } @else if (cargando()) {
+        <p class="date">Cargando jornada...</p>
+      }
+      <p class="required-note"><span>*</span> Indica que la pregunta es obligatoria</p>
+    </header>
+
+    @if (confirmacion()) {
+      <section class="result success" role="status">
+        <span class="result-mark">✓</span>
+        <h2>Tu inscripción fue recibida</h2>
+        <p>{{ confirmacion() }}</p>
+        <small>No necesitas completar el formulario nuevamente.</small>
+      </section>
+    } @else if (inscripcionesAbiertas() === true) {
+      <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+        <section class="section-title"><strong>Regístrate</strong><span>Completa tus datos para preparar la jornada.</span></section>
+
+        <label class="question-card">
+          <span class="question-number">1</span>
+          <span class="question">Nombre completo <b>*</b></span>
+          <input formControlName="nombreCompleto" autocomplete="name" maxlength="180" placeholder="Tu respuesta" required aria-required="true">
+          @if (form.controls.nombreCompleto.touched && form.controls.nombreCompleto.invalid) {
+            <small>Ingresa tu nombre completo.</small>
+          }
+        </label>
+
+        <label class="question-card">
+          <span class="question-number">2</span>
+          <span class="question">Número de contacto (+56 9) <b>*</b></span>
+          <input type="tel" inputmode="tel" formControlName="telefono" autocomplete="tel" maxlength="30" placeholder="56912345678" required aria-required="true">
+          @if (form.controls.telefono.touched && form.controls.telefono.hasError('required')) {
+            <small>El teléfono es obligatorio.</small>
+          } @else if (form.controls.telefono.touched && form.controls.telefono.hasError('telefonoChileno11Digitos')) {
+            <small>Ingresa 11 dígitos incluyendo 56. Ejemplo: 56912345678.</small>
+          }
+        </label>
+
+        <label class="question-card compact-field">
+          <span class="question-number">3</span>
+          <span class="question">Edad <b>*</b></span>
+          <input type="number" inputmode="numeric" formControlName="edad" min="0" max="130" step="1" placeholder="Tu respuesta" required aria-required="true">
+          @if (form.controls.edad.touched && form.controls.edad.invalid) { <small>Ingresa una edad válida.</small> }
+        </label>
+
+        <fieldset class="question-card">
+          <legend><span class="question">Indica en qué servicio te bautizarás <b>*</b></span></legend>
+          <div class="choices">
+            @for (horario of horarios(); track horario.id) {
+              <label class="choice"><input type="radio" formControlName="horarioId" [value]="horario.id" required><span>{{ horario.hora.slice(0, 5) }}</span></label>
+            }
+          </div>
+          @if (form.controls.horarioId.touched && form.controls.horarioId.invalid) { <small>Selecciona un servicio.</small> }
+        </fieldset>
+
+        <label class="question-card">
+          <span class="question-number">4</span>
+          <span class="question">Nombre del servidor de tu GDC <b>*</b></span>
+          <span class="hint">Si no asistes a uno, escribe “No asisto a GDC”.</span>
+          <input formControlName="servidorGdc" maxlength="180" placeholder="Tu respuesta" required aria-required="true">
+          @if (form.controls.servidorGdc.touched && form.controls.servidorGdc.invalid) { <small>Completa este campo.</small> }
+        </label>
+
+        <label class="question-card">
+          <span class="question-number">5</span>
+          <span class="question">Pastor de red <b>*</b></span>
+          <select formControlName="redId" required aria-required="true">
+            <option [ngValue]="null">Elige una opción</option>
+            @for (red of redes(); track red.id) { <option [ngValue]="red.id">{{ red.nombre }}</option> }
+          </select>
+          @if (form.controls.redId.touched && form.controls.redId.invalid) { <small>Selecciona tu red.</small> }
+        </label>
+
+        <button type="submit" [disabled]="enviando()">{{ enviando() ? 'Enviando...' : 'Enviar inscripción' }}</button>
+      </form>
+    }
+
+    @if (avisoCierre()) { <section class="result closed" role="status"><h2>Inscripciones cerradas</h2><p>{{ avisoCierre() }}</p></section> }
+    @if (error()) { <section class="result error" role="alert"><h2>No pudimos completar la solicitud</h2><p>{{ error() }}</p></section> }
+  </section>
+</main>

@@ -138,6 +138,11 @@ export const routes: Routes = [
   },
 
   {
+    path: 'bautismo/:token',
+    loadComponent: () => import('./features/bautismo/public/bautismo-public.component').then(m => m.BautismoPublicComponent)
+  },
+
+  {
     path: 'inscripcion-discipulado/:token',
     loadComponent: () => import('./features/discipulado/public/discipulado-inscripcion-public.component').then(m => m.DiscipuladoInscripcionPublicComponent)
   },
@@ -150,6 +155,13 @@ export const routes: Routes = [
   {
     path: 'plan-vida-abundante/bienvenida',
     loadComponent: () => import('./features/bienvenida/admin/bienvenida-admin.component').then(m => m.BienvenidaAdminComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_SUPER_ADMIN'] }
+  },
+
+  {
+    path: 'plan-vida-abundante/bautismos',
+    loadComponent: () => import('./features/bautismo/admin/bautismo-admin.component').then(m => m.BautismoAdminComponent),
     canActivate: [authGuard],
     data: { roles: ['ROLE_SUPER_ADMIN'] }
   },

@@ -1,0 +1,94 @@
+<main class="admin-page">
+  <header class="hero">
+    <div class="hero-copy"><span class="eyebrow">Plan de Vida Abundante</span><h1>Bautismos</h1><p>Configura jornadas, comparte el formulario y confirma a quienes fueron bautizados.</p></div>
+    <form class="create-form" [formGroup]="jornadaForm" (ngSubmit)="crearJornada()">
+      <label>Nombre de la jornada<input formControlName="nombre" maxlength="120" placeholder="Bautismos diciembre"></label>
+      <label>Fecha<input type="date" formControlName="fecha"></label>
+      <label>Horarios<input formControlName="horarios" placeholder="11:00, 19:00"></label>
+      <button class="button primary" type="submit" [disabled]="creandoJornada()">{{ creandoJornada() ? 'Creando...' : 'Crear jornada' }}</button>
+    </form>
+  </header>
+
+  @if (mensaje()) { <div class="notice success" role="status">{{ mensaje() }}</div> }
+  @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+
+  <section class="global-dashboard">
+    <div class="section-heading"><div><span class="eyebrow dark">Resumen histórico</span><h2>Dashboard de Bautismos</h2></div><p>Resultados consolidados por año y red.</p></div>
+    <div class="metrics global" aria-label="Métricas generales">
+      <article><span>Inscritos</span><strong>{{ dashboard().inscritos }}</strong></article>
+      <article class="pending"><span>Pendientes</span><strong>{{ dashboard().pendientes }}</strong></article>
+      <article class="baptized"><span>Bautizados</span><strong>{{ dashboard().bautizados }}</strong></article>
+      <article class="negative"><span>No bautizados</span><strong>{{ dashboard().noBautizados }}</strong></article>
+    </div>
+    <div class="summary-grid">
+      <article class="summary-card"><h3>Por año</h3>
+        @if (!dashboard().porAnio.length) { <p class="muted">Aún no hay resultados.</p> }
+        @for (item of dashboard().porAnio; track item.anio) {
+          <div class="summary-row"><strong>{{ item.anio }}</strong><span>{{ item.bautizados }} bautizados</span><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes</small></div>
+        }
+      </article>
+      <article class="summary-card"><h3>Por red</h3>
+        @if (!dashboard().porRed.length) { <p class="muted">Aún no hay resultados.</p> }
+        @for (item of dashboard().porRed; track item.redId) {
+          <div class="summary-row"><strong>{{ item.red }}</strong><span>{{ item.bautizados }} bautizados</span><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes</small></div>
+        }
+      </article>
+    </div>
+  </section>
+
+  <section class="network-panel">
+    <div><span class="eyebrow dark">Catálogo del formulario</span><h2>Redes</h2></div>
+    <form [formGroup]="redForm" (ngSubmit)="crearRed()"><input formControlName="nombre" maxlength="120" placeholder="Nombre del pastor o red" aria-label="Nombre del pastor o red"><button class="button secondary" [disabled]="creandoRed()">Agregar red</button></form>
+    <div class="network-list">
+      @for (red of redes(); track red.id) {
+        <button type="button" class="network-chip" [class.inactive]="!red.activa" [disabled]="redesEnCurso().has(red.id)" (click)="cambiarEstadoRed(red)">
+          <span>{{ red.nombre }}</span><small>{{ red.activa ? 'Activa' : 'Inactiva' }}</small>
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (cargando()) {
+    <section class="empty">Cargando jornadas...</section>
+  } @else if (!jornadas().length) {
+    <section class="empty"><strong>Aún no hay jornadas</strong><span>Crea la primera para obtener el enlace público.</span></section>
+  } @else {
+    <section class="journey-bar">
+      <label>Jornada<select [value]="jornadaSeleccionadaId()" #jornadaSelect (change)="seleccionarJornada(+jornadaSelect.value)">
+        @for (jornada of jornadas(); track jornada.id) {
+          <option [value]="jornada.id">{{ jornada.nombre }} · {{ jornada.fecha ? (jornada.fecha | date:'dd/MM/yyyy') : jornada.anio }} · {{ jornada.estado }}</option>
+        }
+      </select></label>
+      @if (jornadaSeleccionada(); as jornada) {
+        <div class="journey-actions"><span class="state" [class.closed]="jornada.estado === 'CERRADO'">{{ jornada.estado }}</span>
+          @if (jornada.publicToken) { <button class="button ghost" type="button" (click)="copiarEnlace()">{{ copiado() ? 'Enlace copiado' : 'Copiar enlace' }}</button> }
+          @if (jornada.estado === 'ABIERTO') { <button class="button danger" type="button" [disabled]="cerrando()" (click)="cerrarJornada()">Cerrar jornada</button> }
+        </div>
+        @if (urlPublica()) { <div class="public-link"><span>Formulario público</span><code>{{ urlPublica() }}</code></div> }
+      }
+    </section>
+
+    <section class="metrics" aria-label="Métricas de la jornada">
+      <article><span>Total</span><strong>{{ metricasJornada().total }}</strong></article>
+      <article class="pending"><span>Pendientes</span><strong>{{ metricasJornada().pendientes }}</strong></article>
+      <article class="baptized"><span>Bautizados</span><strong>{{ metricasJornada().bautizados }}</strong></article>
+      <article class="negative"><span>No bautizados</span><strong>{{ metricasJornada().noBautizados }}</strong></article>
+    </section>
+
+    <section class="roster">
+      <div class="toolbar"><label class="search"><span>Buscar inscritos</span><input #search type="search" [value]="busqueda()" (input)="busqueda.set(search.value)" placeholder="Nombre, teléfono, servidor o red"></label>
+        <div class="filters"><button type="button" [class.active]="filtro() === 'TODOS'" (click)="filtro.set('TODOS')">Todos</button><button type="button" [class.active]="filtro() === 'PENDIENTE'" (click)="filtro.set('PENDIENTE')">Pendientes</button><button type="button" [class.active]="filtro() === 'BAUTIZADO'" (click)="filtro.set('BAUTIZADO')">Bautizados</button><button type="button" [class.active]="filtro() === 'NO_BAUTIZADO'" (click)="filtro.set('NO_BAUTIZADO')">No bautizados</button></div>
+      </div>
+      @if (cargandoInscripciones()) { <div class="empty compact">Cargando inscripciones...</div> }
+      @else if (!inscripcionesFiltradas().length) { <div class="empty compact">No hay inscritos que coincidan con el filtro.</div> }
+      @else {
+        <div class="table-wrap"><table><thead><tr><th>Persona</th><th>Servicio</th><th>GDC y red</th><th>Resultado</th></tr></thead><tbody>
+          @for (item of inscripcionesFiltradas(); track item.id) {
+            <tr><td><strong>{{ item.nombreCompleto }}</strong><small>{{ item.edad === null ? 'Edad no registrada' : item.edad + ' años' }} · <a [href]="'tel:' + item.telefono">{{ item.telefono }}</a></small></td><td><strong>{{ item.horario?.slice(0, 5) || 'Sin horario' }}</strong><small>Inscrito {{ item.fechaInscripcion | date:'dd/MM/yyyy HH:mm' }}</small></td><td><strong>{{ item.red }}</strong><small>Servidor GDC: {{ item.servidorGdc }}</small></td><td><select class="result-select" [class]="item.resultado.toLowerCase()" [value]="item.resultado" [disabled]="resultadosEnCurso().has(item.id)" [attr.aria-label]="'Resultado de ' + item.nombreCompleto" #resultSelect (change)="actualizarResultado(item, $any(resultSelect.value))"><option value="PENDIENTE">Pendiente</option><option value="BAUTIZADO">Bautizado</option><option value="NO_BAUTIZADO">No bautizado</option></select></td></tr>
+          }
+        </tbody></table></div>
+        <div class="cards">@for (item of inscripcionesFiltradas(); track item.id) { <article><div class="card-head"><div><strong>{{ item.nombreCompleto }}</strong><span>{{ item.edad === null ? 'Edad no registrada' : item.edad + ' años' }} · {{ item.horario?.slice(0, 5) || 'Sin horario' }}</span></div><span class="badge" [class]="item.resultado.toLowerCase()">{{ etiquetaResultado(item.resultado) }}</span></div><dl><div><dt>Contacto</dt><dd><a [href]="'tel:' + item.telefono">{{ item.telefono }}</a></dd></div><div><dt>Red</dt><dd>{{ item.red }}</dd></div><div><dt>Servidor GDC</dt><dd>{{ item.servidorGdc }}</dd></div></dl><select class="result-select" [value]="item.resultado" [disabled]="resultadosEnCurso().has(item.id)" [attr.aria-label]="'Resultado de ' + item.nombreCompleto" #cardResult (change)="actualizarResultado(item, $any(cardResult.value))"><option value="PENDIENTE">Pendiente</option><option value="BAUTIZADO">Bautizado</option><option value="NO_BAUTIZADO">No bautizado</option></select></article> }</div>
+      }
+    </section>
+  }
+</main>

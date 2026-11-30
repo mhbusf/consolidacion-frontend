@@ -18,7 +18,7 @@ describe('DiscipuladoAsistenciaPublicComponent', () => {
       estado: 'EN_CURSO',
       asistenciaHabilitada: true,
     }));
-    service.registrarAsistenciaPublica.and.returnValue(of(void 0));
+    service.registrarAsistenciaPublica.and.returnValue(of({ mensaje: 'Asistencia registrada correctamente', yaRegistrada: false }));
 
     await TestBed.configureTestingModule({
       imports: [DiscipuladoAsistenciaPublicComponent],
