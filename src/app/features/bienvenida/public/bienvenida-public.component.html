@@ -69,6 +69,61 @@
           @if (form.controls.bautizado.touched && form.controls.bautizado.invalid) { <small>Selecciona una opción.</small> }
         </fieldset>
 
+        @if (form.controls.bautizado.value === false) {
+          @if (bautismo(); as opciones) {
+            <section class="baptism-panel">
+              <div class="baptism-heading">
+                <span>Próximo paso</span>
+                <h2>{{ opciones.jornadaNombre }}</h2>
+                <p>{{ opciones.fecha | date:'dd/MM/yyyy' }}</p>
+              </div>
+              <fieldset>
+                <legend>¿Deseas bautizarte? <span>*</span></legend>
+                <div class="choice-row">
+                  <label class="choice"><input type="radio" formControlName="deseaBautizarse" [value]="true"> Sí</label>
+                  <label class="choice"><input type="radio" formControlName="deseaBautizarse" [value]="false"> No</label>
+                </div>
+                @if (form.controls.deseaBautizarse.touched && form.controls.deseaBautizarse.invalid) {
+                  <small>Selecciona una opción.</small>
+                }
+              </fieldset>
+
+              @if (form.controls.deseaBautizarse.value === true) {
+                <div class="two-columns">
+                  <label>Horario <span>*</span>
+                    <select formControlName="bautismoHorarioId">
+                      <option [ngValue]="null">Selecciona un horario</option>
+                      @for (horario of opciones.horarios; track horario.id) {
+                        <option [ngValue]="horario.id">{{ horario.hora.slice(0, 5) }}</option>
+                      }
+                    </select>
+                    @if (form.controls.bautismoHorarioId.touched && form.controls.bautismoHorarioId.invalid) {
+                      <small>Selecciona un horario.</small>
+                    }
+                  </label>
+                  <label>Red o GDC <span>*</span>
+                    <select formControlName="bautismoRedId">
+                      <option [ngValue]="null">Selecciona tu red</option>
+                      @for (red of opciones.redes; track red.id) {
+                        <option [ngValue]="red.id">{{ red.nombre }}</option>
+                      }
+                    </select>
+                    @if (form.controls.bautismoRedId.touched && form.controls.bautismoRedId.invalid) {
+                      <small>Selecciona tu red o Sin GDC.</small>
+                    }
+                  </label>
+                </div>
+                <p class="baptism-note">Usaremos el líder o invitador indicado arriba como servidor de GDC.</p>
+                @if (form.hasError('nombreCompletoBautismo')) {
+                  <small>El nombre y apellido juntos no pueden superar 180 caracteres para Bautismos.</small>
+                }
+              }
+            </section>
+          } @else {
+            <p class="profile-note">La inscripción a una jornada de Bautismos no está disponible en este momento.</p>
+          }
+        }
+
         <label>Edad <span>*</span>
           <input class="age" type="number" inputmode="numeric" formControlName="edad" min="0" max="130">
           @if (form.controls.edad.touched && form.controls.edad.invalid) { <small>Ingresa una edad válida.</small> }

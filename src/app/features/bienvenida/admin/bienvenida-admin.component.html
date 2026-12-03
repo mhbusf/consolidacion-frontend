@@ -4,6 +4,14 @@
     <form class="create-form" [formGroup]="form" (ngSubmit)="crearReunion()">
       <label>Nombre de la reunión<input formControlName="nombre" maxlength="120" placeholder="Bienvenida abril"></label>
       <label>Fecha<input type="date" formControlName="fecha"></label>
+      <label>Jornada de Bautismos
+        <select formControlName="bautismoJornadaId">
+          <option [ngValue]="null">Selecciona una jornada</option>
+          @for (jornada of jornadasBautismoDisponibles(); track jornada.id) {
+            <option [ngValue]="jornada.id">{{ jornada.nombre }} · {{ jornada.fecha | date:'dd/MM/yyyy' }}</option>
+          }
+        </select>
+      </label>
       <button class="button primary" type="submit" [disabled]="creando()">{{ creando() ? 'Creando...' : 'Crear reunión' }}</button>
     </form>
   </header>
@@ -33,6 +41,19 @@
             <button class="button danger" type="button" (click)="cerrarReunion()" [disabled]="cerrando()">{{ cerrando() ? 'Cerrando...' : 'Cerrar reunión' }}</button>
           }
         </div>
+        <label class="baptism-link">Jornada de Bautismos
+          <select [value]="reunion.bautismoJornadaId ?? ''" #bautismoSelect
+                  [disabled]="vinculandoBautismo() || cargandoInscripciones() || reunionTieneBautismos()"
+                  (change)="vincularBautismo(+bautismoSelect.value, bautismoSelect)">
+            <option value="" disabled>Selecciona una jornada</option>
+            @for (jornada of jornadasBautismo(); track jornada.id) {
+              <option [value]="jornada.id" [disabled]="jornada.estado !== 'ABIERTO'">
+                {{ jornada.nombre }} · {{ jornada.estado }}
+              </option>
+            }
+          </select>
+          @if (reunionTieneBautismos()) { <small>La jornada queda fija después de la primera inscripción vinculada.</small> }
+        </label>
         <div class="public-link"><span>Enlace público</span><code>{{ urlPublica() }}</code></div>
       }
     </section>
@@ -43,6 +64,7 @@
       <article class="warning"><span>Fuera del perfil</span><strong>{{ metricas().fuera }}</strong></article>
       <article><span>Pendientes</span><strong>{{ metricas().pendientes }}</strong></article>
       <article class="present"><span>Presentes</span><strong>{{ metricas().presentes }}</strong></article>
+      <article class="baptism"><span>Interesados en Bautismos</span><strong>{{ metricas().bautismo }}</strong></article>
     </section>
 
     <section class="roster">
@@ -52,6 +74,7 @@
           <button type="button" [class.active]="filtro() === 'TODOS'" (click)="filtro.set('TODOS')">Todos</button>
           <button type="button" [class.active]="filtro() === 'PERFIL'" (click)="filtro.set('PERFIL')">Perfil objetivo</button>
           <button type="button" [class.active]="filtro() === 'FUERA'" (click)="filtro.set('FUERA')">Fuera del perfil</button>
+          <button type="button" [class.active]="filtro() === 'BAUTISMO'" (click)="filtro.set('BAUTISMO')">Bautismos</button>
           <button type="button" [class.active]="filtro() === 'PENDIENTES'" (click)="filtro.set('PENDIENTES')">Pendientes</button>
           <button type="button" [class.active]="filtro() === 'PRESENTES'" (click)="filtro.set('PRESENTES')">Presentes</button>
         </div>
@@ -64,13 +87,23 @@
       } @else {
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Persona</th><th>Contacto</th><th>Información</th><th>Perfil</th><th>Asistencia</th></tr></thead>
+            <thead><tr><th>Persona</th><th>Contacto</th><th>Información</th><th>Bautismos</th><th>Perfil</th><th>Asistencia</th></tr></thead>
             <tbody>
               @for (inscripcion of inscripcionesFiltradas(); track inscripcion.id) {
                 <tr [class.outside]="fueraDelPerfil(inscripcion)">
                   <td><strong>{{ inscripcion.nombre }} {{ inscripcion.apellido }}</strong><small>{{ inscripcion.edad }} años · Inscrito {{ inscripcion.fechaInscripcion | date:'dd/MM/yyyy HH:mm' }}</small></td>
                   <td><a [href]="'tel:' + inscripcion.telefono">{{ inscripcion.telefono }}</a><small>Líder GDC o invitador: {{ inscripcion.invitadoPor }}</small></td>
                   <td><span>{{ inscripcion.tiempoIglesia }}</span><small>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</small></td>
+                  <td>
+                    @if (inscripcion.bautismo; as bautismo) {
+                      <span class="baptism-status" [class]="bautismo.resultado.toLowerCase()">{{ etiquetaBautismo(bautismo.resultado) }}</span>
+                      <small>{{ bautismo.jornadaNombre }} · {{ bautismo.horario?.slice(0, 5) }} · {{ bautismo.red }}</small>
+                    } @else if (inscripcion.deseaBautizarse === false) {
+                      <span>No desea bautizarse</span>
+                    } @else {
+                      <span class="muted">No consultado</span>
+                    }
+                  </td>
                   <td>@if (fueraDelPerfil(inscripcion)) { <span class="profile-alert">Fuera del perfil objetivo</span> } @else { <span class="profile-ok">Perfil objetivo</span> }</td>
                   <td><label class="attendance"><input type="checkbox" [checked]="inscripcion.asistio" [disabled]="asistenciasEnCurso().has(inscripcion.id)" (change)="actualizarAsistencia(inscripcion, !inscripcion.asistio)"><span>{{ inscripcion.asistio ? 'Presente' : 'Pendiente' }}</span></label></td>
                 </tr>
@@ -84,7 +117,7 @@
             <article [class.outside]="fueraDelPerfil(inscripcion)">
               <div class="card-head"><div><strong>{{ inscripcion.nombre }} {{ inscripcion.apellido }}</strong><span>{{ inscripcion.edad }} años</span></div><label class="attendance"><input type="checkbox" [checked]="inscripcion.asistio" [disabled]="asistenciasEnCurso().has(inscripcion.id)" (change)="actualizarAsistencia(inscripcion, !inscripcion.asistio)"><span>{{ inscripcion.asistio ? 'Presente' : 'Pendiente' }}</span></label></div>
               @if (fueraDelPerfil(inscripcion)) { <span class="profile-alert">Fuera del perfil objetivo</span> } @else { <span class="profile-ok">Perfil objetivo</span> }
-              <dl><div><dt>Teléfono</dt><dd>{{ inscripcion.telefono }}</dd></div><div><dt>Líder GDC o invitador</dt><dd>{{ inscripcion.invitadoPor }}</dd></div><div><dt>Tiempo en iglesia</dt><dd>{{ inscripcion.tiempoIglesia }}</dd></div><div><dt>Respuestas</dt><dd>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</dd></div></dl>
+              <dl><div><dt>Teléfono</dt><dd>{{ inscripcion.telefono }}</dd></div><div><dt>Líder GDC o invitador</dt><dd>{{ inscripcion.invitadoPor }}</dd></div><div><dt>Tiempo en iglesia</dt><dd>{{ inscripcion.tiempoIglesia }}</dd></div><div><dt>Respuestas</dt><dd>Menos de 6 meses: {{ inscripcion.menosSeisMeses ? 'Sí' : 'No' }} · Bautizado/a: {{ inscripcion.bautizado ? 'Sí' : 'No' }}</dd></div><div><dt>Bautismos</dt><dd>@if (inscripcion.bautismo; as bautismo) { {{ etiquetaBautismo(bautismo.resultado) }} · {{ bautismo.horario?.slice(0, 5) }} · {{ bautismo.red }} } @else if (inscripcion.deseaBautizarse === false) { No desea bautizarse } @else { No consultado }</dd></div></dl>
             </article>
           }
         </div>

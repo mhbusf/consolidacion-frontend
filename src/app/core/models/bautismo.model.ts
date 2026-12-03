@@ -11,6 +11,8 @@ export interface BautismoRed {
   activa: boolean;
 }
 
+export type BautismoRedPublica = Pick<BautismoRed, 'id' | 'nombre'>;
+
 export interface BautismoJornada {
   id: number;
   nombre: string;
@@ -27,7 +29,7 @@ export interface BautismoJornadaPublica {
   fecha: string | null;
   inscripcionesAbiertas: boolean;
   horarios: BautismoHorario[];
-  redes: Pick<BautismoRed, 'id' | 'nombre'>[];
+  redes: BautismoRedPublica[];
 }
 
 export interface CrearBautismoJornadaRequest {
@@ -60,7 +62,7 @@ export interface BautismoInscripcion {
   horarioId: number | null;
   horario: string | null;
   resultado: BautismoResultado;
-  origen: 'PUBLICO' | 'ADMIN' | 'XLSX';
+  origen: 'PUBLICO' | 'ADMIN' | 'XLSX' | 'BIENVENIDA';
   fechaInscripcion: string;
   fechaResultado: string | null;
 }

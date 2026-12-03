@@ -29,6 +29,10 @@ export class BienvenidaService {
     return this.http.put<void>(`${this.api}/reuniones/${id}/cerrar`, null);
   }
 
+  vincularBautismo(id: number, bautismoJornadaId: number): Observable<BienvenidaReunion> {
+    return this.http.put<BienvenidaReunion>(`${this.api}/reuniones/${id}/bautismo`, { bautismoJornadaId });
+  }
+
   inscripciones(reunionId: number): Observable<BienvenidaInscripcion[]> {
     return this.http.get<BienvenidaInscripcion[]>(`${this.api}/reuniones/${reunionId}/inscripciones`);
   }
@@ -38,10 +42,11 @@ export class BienvenidaService {
   }
 
   reunionPublica(token: string): Observable<BienvenidaReunionPublica> {
-    return this.http.get<BienvenidaReunionPublica>(`${this.publicApi}/${token}`);
+    return this.http.get<BienvenidaReunionPublica>(`${this.publicApi}/${encodeURIComponent(token)}`);
   }
 
   inscribir(token: string, request: CrearBienvenidaInscripcionRequest): Observable<BienvenidaInscripcionResultado> {
-    return this.http.post<BienvenidaInscripcionResultado>(`${this.publicApi}/${token}/inscripciones`, request);
+    return this.http.post<BienvenidaInscripcionResultado>(
+      `${this.publicApi}/${encodeURIComponent(token)}/inscripciones`, request);
   }
 }
