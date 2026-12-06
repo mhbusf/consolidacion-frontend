@@ -45,9 +45,11 @@ describe('BautismoAdminComponent', () => {
     service.inscripciones.and.returnValues(primera, segunda);
     const component = fixture.componentInstance;
     component.inscripciones.set([inscripcion(99, 9)]);
+    component.redSeleccionadaId.set(3);
 
     component.seleccionarJornada(1);
     expect(component.inscripciones()).toEqual([]);
+    expect(component.redSeleccionadaId()).toBeNull();
     component.seleccionarJornada(2);
     primera.next([inscripcion(1, 1)]);
     expect(component.inscripciones()).toEqual([]);
@@ -86,12 +88,83 @@ describe('BautismoAdminComponent', () => {
     expect(service.dashboard).toHaveBeenCalledWith(2025);
   });
 
-  function inscripcion(id: number, jornadaId: number): BautismoInscripcion {
+  it('resume y filtra por red la jornada seleccionada', () => {
+    const component = fixture.componentInstance;
+    component.inscripciones.set([
+      inscripcion(1, 1, 3, 'Pastor José Ferrada', 'PENDIENTE'),
+      inscripcion(2, 1, 3, 'Pastor José Ferrada', 'BAUTIZADO'),
+      inscripcion(3, 1, 4, 'Pastor Christian Jara', 'NO_BAUTIZADO'),
+    ]);
+
+    expect(component.resumenRedesJornada()).toEqual([
+      { redId: 4, red: 'Pastor Christian Jara', inscritos: 1, pendientes: 0, bautizados: 0, noBautizados: 1 },
+      { redId: 3, red: 'Pastor José Ferrada', inscritos: 2, pendientes: 1, bautizados: 1, noBautizados: 0 },
+    ]);
+    expect(component.metricasJornada().confirmados).toBe(2);
+
+    component.seleccionarRed(3);
+
+    expect(component.inscripcionesFiltradas().map(item => item.id)).toEqual([1, 2]);
+    expect(component.redSeleccionada()?.red).toBe('Pastor José Ferrada');
+  });
+
+  it('registra directamente quién se bautizó realmente', () => {
+    const component = fixture.componentInstance;
+    const pendiente = inscripcion(1, 1, 3, 'Pastor José Ferrada', 'PENDIENTE');
+    const bautizada = { ...pendiente, resultado: 'BAUTIZADO' as const, fechaResultado: '2026-12-13T12:00:00' };
+    service.actualizarResultado.and.returnValue(of(bautizada));
+    component.inscripciones.set([pendiente]);
+
+    component.actualizarResultado(pendiente, 'BAUTIZADO');
+
+    expect(service.actualizarResultado).toHaveBeenCalledOnceWith(1, 'BAUTIZADO');
+    expect(component.inscripciones()[0].resultado).toBe('BAUTIZADO');
+    expect(component.metricasJornada().bautizados).toBe(1);
+    expect(service.dashboard).toHaveBeenCalled();
+  });
+
+  it('conecta los controles visibles de red y bautismo real', () => {
+    const pendiente = inscripcion(1, 1, 3, 'Pastor José Ferrada', 'PENDIENTE');
+    service.jornadas.and.returnValue(of([{
+      id: 1, nombre: 'Bautismos diciembre', fecha: '2026-12-13', anio: 2026,
+      estado: 'ABIERTO', historica: false, publicToken: 'token', horarios: [{ id: 2, hora: '11:00:00' }],
+    }]));
+    service.inscripciones.and.returnValue(of([pendiente]));
+    service.actualizarResultado.and.returnValue(of({
+      ...pendiente, resultado: 'BAUTIZADO', fechaResultado: '2026-12-13T12:00:00',
+    }));
+
+    fixture.detectChanges();
+
+    let redButton: HTMLButtonElement = fixture.nativeElement.querySelector('.network-summary-card:not(.all-networks)');
+    expect(redButton.getAttribute('aria-pressed')).toBe('false');
+    expect(redButton.textContent).toContain('0 no bautizados');
+    redButton.click();
+    fixture.detectChanges();
+    redButton = fixture.nativeElement.querySelector('.network-summary-card:not(.all-networks)');
+    expect(redButton.getAttribute('aria-pressed')).toBe('true');
+
+    let bautizadoButton: HTMLButtonElement = fixture.nativeElement.querySelector('.table-wrap .result-actions .yes');
+    expect(bautizadoButton.getAttribute('aria-pressed')).toBe('false');
+    bautizadoButton.click();
+    fixture.detectChanges();
+    bautizadoButton = fixture.nativeElement.querySelector('.table-wrap .result-actions .yes');
+    expect(service.actualizarResultado).toHaveBeenCalledWith(1, 'BAUTIZADO');
+    expect(bautizadoButton.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  function inscripcion(
+    id: number,
+    jornadaId: number,
+    redId = 3,
+    red = 'Pastor José Ferrada',
+    resultado: BautismoInscripcion['resultado'] = 'PENDIENTE',
+  ): BautismoInscripcion {
     return {
       id, jornadaId, jornadaNombre: `Jornada ${jornadaId}`, anio: 2026, fecha: '2026-12-06',
       nombreCompleto: 'Ana Pérez', telefono: '56912345678', edad: 28,
-      servidorGdc: 'Juan Servidor', redId: 3, red: 'Pastor José Ferrada', horarioId: 2,
-      horario: '11:00:00', resultado: 'PENDIENTE', origen: 'PUBLICO',
+      servidorGdc: 'Juan Servidor', redId, red, horarioId: 2,
+      horario: '11:00:00', resultado, origen: 'PUBLICO',
       fechaInscripcion: '2026-11-30T12:00:00', fechaResultado: null,
     };
   }

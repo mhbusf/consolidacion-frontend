@@ -60,6 +60,7 @@ export class BautismoAdminComponent implements OnInit {
   readonly redesDelAnio = signal<BautismoResumenRed[]>([]);
   readonly busqueda = signal('');
   readonly filtro = signal<FiltroResultado>('TODOS');
+  readonly redSeleccionadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly cargandoInscripciones = signal(false);
   readonly cargandoRedesAnio = signal(false);
@@ -80,20 +81,45 @@ export class BautismoAdminComponent implements OnInit {
   });
   readonly metricasJornada = computed(() => {
     const lista = this.inscripciones();
+    const pendientes = lista.filter(item => item.resultado === 'PENDIENTE').length;
     return {
       total: lista.length,
-      pendientes: lista.filter(item => item.resultado === 'PENDIENTE').length,
+      pendientes,
       bautizados: lista.filter(item => item.resultado === 'BAUTIZADO').length,
       noBautizados: lista.filter(item => item.resultado === 'NO_BAUTIZADO').length,
+      confirmados: lista.length - pendientes,
     };
   });
+  readonly resumenRedesJornada = computed(() => {
+    const resumen = new Map<number, BautismoResumenRed>();
+    for (const item of this.inscripciones()) {
+      const actual = resumen.get(item.redId) ?? {
+        redId: item.redId,
+        red: item.red,
+        inscritos: 0,
+        pendientes: 0,
+        bautizados: 0,
+        noBautizados: 0,
+      };
+      actual.inscritos++;
+      if (item.resultado === 'PENDIENTE') actual.pendientes++;
+      if (item.resultado === 'BAUTIZADO') actual.bautizados++;
+      if (item.resultado === 'NO_BAUTIZADO') actual.noBautizados++;
+      resumen.set(item.redId, actual);
+    }
+    return [...resumen.values()].sort((a, b) => a.red.localeCompare(b.red, 'es'));
+  });
+  readonly redSeleccionada = computed(() =>
+    this.resumenRedesJornada().find(item => item.redId === this.redSeleccionadaId()) ?? null);
   readonly inscripcionesFiltradas = computed(() => {
     const texto = this.busqueda().trim().toLocaleLowerCase('es');
     const filtro = this.filtro();
+    const redId = this.redSeleccionadaId();
     return this.inscripciones().filter(item => {
       const coincide = !texto || `${item.nombreCompleto} ${item.telefono ?? ''} ${item.servidorGdc ?? ''} ${item.red}`
         .toLocaleLowerCase('es').includes(texto);
-      return coincide && (filtro === 'TODOS' || item.resultado === filtro);
+      return coincide && (redId === null || item.redId === redId)
+        && (filtro === 'TODOS' || item.resultado === filtro);
     });
   });
 
@@ -135,8 +161,13 @@ export class BautismoAdminComponent implements OnInit {
     this.inscripciones.set([]);
     this.busqueda.set('');
     this.filtro.set('TODOS');
+    this.redSeleccionadaId.set(null);
     this.copiado.set(false);
     this.cargarInscripciones(id);
+  }
+
+  seleccionarRed(redId: number | null): void {
+    this.redSeleccionadaId.set(this.redSeleccionadaId() === redId ? null : redId);
   }
 
   cerrarJornada(): void {
