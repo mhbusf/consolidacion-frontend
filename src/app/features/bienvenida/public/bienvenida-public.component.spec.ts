@@ -14,10 +14,6 @@ describe('BienvenidaPublicComponent', () => {
     service = jasmine.createSpyObj<BienvenidaService>('BienvenidaService', ['reunionPublica', 'inscribir']);
     service.reunionPublica.and.returnValue(of({
       reunionNombre: 'Bienvenida abril', fecha: '2026-04-12', inscripcionesAbiertas: true,
-      bautismo: {
-        jornadaId: 9, jornadaNombre: 'Bautismos abril', fecha: '2026-04-26',
-        horarios: [{ id: 10, hora: '11:00:00' }], redes: [{ id: 11, nombre: 'Sin GDC' }],
-      },
     }));
     service.inscribir.and.returnValue(of({ resultado: 'INSCRIPCION_REGISTRADA' }));
 
@@ -38,7 +34,6 @@ describe('BienvenidaPublicComponent', () => {
     component.form.setValue({
       nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 años', menosSeisMeses: false, bautizado: true, edad: 31,
-      deseaBautizarse: null, bautismoHorarioId: null, bautismoRedId: null,
     });
 
     component.enviar();
@@ -46,7 +41,6 @@ describe('BienvenidaPublicComponent', () => {
     expect(service.inscribir).toHaveBeenCalledOnceWith('token-bienvenida', {
       nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 años', menosSeisMeses: false, bautizado: true, edad: 31,
-      deseaBautizarse: null, bautismoHorarioId: null, bautismoRedId: null,
     });
     expect(component.confirmacion()).toContain('Ana Pérez');
   });
@@ -64,7 +58,7 @@ describe('BienvenidaPublicComponent', () => {
   it('muestra reunión cerrada y no renderiza el formulario', () => {
     fixture.destroy();
     service.reunionPublica.and.returnValue(of({
-      reunionNombre: 'Bienvenida abril', fecha: '2026-04-12', inscripcionesAbiertas: false, bautismo: null,
+      reunionNombre: 'Bienvenida abril', fecha: '2026-04-12', inscripcionesAbiertas: false,
     }));
     fixture = TestBed.createComponent(BienvenidaPublicComponent);
     fixture.detectChanges();
@@ -78,7 +72,6 @@ describe('BienvenidaPublicComponent', () => {
     component.form.setValue({
       nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 meses', menosSeisMeses: true, bautizado: false, edad: 25,
-      deseaBautizarse: false, bautismoHorarioId: null, bautismoRedId: null,
     });
 
     component.enviar();
@@ -86,41 +79,17 @@ describe('BienvenidaPublicComponent', () => {
     expect(component.error()).toContain('Ya existe una inscripción');
   });
 
-  it('exige horario y red cuando solicita bautizarse y los envía en una sola inscripción', () => {
+  it('registra la respuesta no bautizado sin mostrar ni enviar preguntas adicionales', () => {
     component.form.patchValue({
       nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 meses', menosSeisMeses: true, bautizado: false, edad: 25,
     });
-    component.form.controls.deseaBautizarse.setValue(true);
-
-    expect(component.form.controls.bautismoHorarioId.enabled).toBeTrue();
-    expect(component.form.invalid).toBeTrue();
-
-    component.form.patchValue({ bautismoHorarioId: 10, bautismoRedId: 11 });
     component.enviar();
 
-    expect(service.inscribir).toHaveBeenCalledOnceWith('token-bienvenida', jasmine.objectContaining({
-      deseaBautizarse: true, bautismoHorarioId: 10, bautismoRedId: 11,
-    }));
-    expect(component.confirmacion()).toContain('Bienvenida y Bautismos');
-  });
-
-  it('retira las opciones si la jornada de Bautismos dejó de estar disponible', () => {
-    service.inscribir.and.returnValue(throwError(() => new HttpErrorResponse({
-      status: 409,
-      error: { message: 'La jornada de Bautismos no está disponible' },
-    })));
-    component.form.patchValue({
+    expect(service.inscribir).toHaveBeenCalledOnceWith('token-bienvenida', {
       nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '2 meses', menosSeisMeses: true, bautizado: false, edad: 25,
     });
-    component.form.controls.deseaBautizarse.setValue(true);
-    component.form.patchValue({ bautismoHorarioId: 10, bautismoRedId: 11 });
-
-    component.enviar();
-
-    expect(component.bautismo()).toBeNull();
-    expect(component.error()).toContain('ya no está disponible');
-    expect(component.form.controls.deseaBautizarse.disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).not.toContain('¿Deseas bautizarte?');
   });
 });

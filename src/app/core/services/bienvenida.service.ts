@@ -29,10 +29,6 @@ export class BienvenidaService {
     return this.http.put<void>(`${this.api}/reuniones/${id}/cerrar`, null);
   }
 
-  vincularBautismo(id: number, bautismoJornadaId: number): Observable<BienvenidaReunion> {
-    return this.http.put<BienvenidaReunion>(`${this.api}/reuniones/${id}/bautismo`, { bautismoJornadaId });
-  }
-
   inscripciones(reunionId: number): Observable<BienvenidaInscripcion[]> {
     return this.http.get<BienvenidaInscripcion[]>(`${this.api}/reuniones/${reunionId}/inscripciones`);
   }

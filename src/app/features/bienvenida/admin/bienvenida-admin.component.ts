@@ -3,13 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnIni
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { BautismoJornada, BautismoResultado } from '../../../core/models/bautismo.model';
 import { BienvenidaInscripcion, BienvenidaReunion } from '../../../core/models/bienvenida.model';
-import { BautismoService } from '../../../core/services/bautismo.service';
 import { BienvenidaService } from '../../../core/services/bienvenida.service';
 import { HttpErrorMapperService } from '../../../core/services/http-error-mapper.service';
 
-type FiltroBienvenida = 'TODOS' | 'PERFIL' | 'FUERA' | 'BAUTISMO' | 'PENDIENTES' | 'PRESENTES';
+type FiltroBienvenida = 'TODOS' | 'PERFIL' | 'FUERA' | 'PENDIENTES' | 'PRESENTES';
 
 @Component({
   selector: 'app-bienvenida-admin',
@@ -22,7 +20,6 @@ type FiltroBienvenida = 'TODOS' | 'PERFIL' | 'FUERA' | 'BAUTISMO' | 'PENDIENTES'
 export class BienvenidaAdminComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(BienvenidaService);
-  private readonly bautismoService = inject(BautismoService);
   private readonly errorMapper = inject(HttpErrorMapperService);
   private readonly destroyRef = inject(DestroyRef);
   private loadSequence = 0;
@@ -31,10 +28,8 @@ export class BienvenidaAdminComponent implements OnInit {
   readonly form = this.fb.group({
     nombre: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]),
     fecha: this.fb.nonNullable.control('', Validators.required),
-    bautismoJornadaId: this.fb.control<number | null>(null, Validators.required),
   });
   readonly reuniones = signal<BienvenidaReunion[]>([]);
-  readonly jornadasBautismo = signal<BautismoJornada[]>([]);
   readonly reunionSeleccionadaId = signal<number | null>(null);
   readonly inscripciones = signal<BienvenidaInscripcion[]>([]);
   readonly filtro = signal<FiltroBienvenida>('TODOS');
@@ -43,7 +38,6 @@ export class BienvenidaAdminComponent implements OnInit {
   readonly cargandoInscripciones = signal(false);
   readonly creando = signal(false);
   readonly cerrando = signal(false);
-  readonly vinculandoBautismo = signal(false);
   readonly asistenciasEnCurso = signal<ReadonlySet<number>>(new Set());
   readonly mensaje = signal('');
   readonly error = signal('');
@@ -53,9 +47,6 @@ export class BienvenidaAdminComponent implements OnInit {
 
   readonly reunionSeleccionada = computed(() =>
     this.reuniones().find(reunion => reunion.id === this.reunionSeleccionadaId()) ?? null);
-  readonly reunionTieneBautismos = computed(() => this.inscripciones().some(item => item.bautismo !== null));
-  readonly jornadasBautismoDisponibles = computed(() =>
-    this.jornadasBautismo().filter(jornada => !jornada.historica && jornada.estado === 'ABIERTO'));
   readonly urlPublica = computed(() => {
     const reunion = this.reunionSeleccionada();
     return reunion?.publicToken ? `${window.location.origin}/bienvenida/${reunion.publicToken}` : '';
@@ -68,19 +59,17 @@ export class BienvenidaAdminComponent implements OnInit {
       fuera: lista.filter(item => this.fueraDelPerfil(item)).length,
       pendientes: lista.filter(item => !item.asistio).length,
       presentes: lista.filter(item => item.asistio).length,
-      bautismo: lista.filter(item => item.deseaBautizarse).length,
     };
   });
   readonly inscripcionesFiltradas = computed(() => {
     const texto = this.busqueda().trim().toLocaleLowerCase('es');
     const filtro = this.filtro();
     return this.inscripciones().filter(item => {
-      const coincide = !texto || `${item.nombre} ${item.apellido} ${item.telefono} ${item.invitadoPor} ${item.bautismo?.jornadaNombre ?? ''} ${item.bautismo?.red ?? ''}`
+      const coincide = !texto || `${item.nombre} ${item.apellido} ${item.telefono} ${item.invitadoPor}`
         .toLocaleLowerCase('es').includes(texto);
       if (!coincide) return false;
       if (filtro === 'PERFIL') return !this.fueraDelPerfil(item);
       if (filtro === 'FUERA') return this.fueraDelPerfil(item);
-      if (filtro === 'BAUTISMO') return item.deseaBautizarse === true;
       if (filtro === 'PENDIENTES') return !item.asistio;
       if (filtro === 'PRESENTES') return item.asistio;
       return true;
@@ -89,7 +78,6 @@ export class BienvenidaAdminComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarReuniones();
-    this.cargarJornadasBautismo();
   }
 
   crearReunion(): void {
@@ -103,7 +91,6 @@ export class BienvenidaAdminComponent implements OnInit {
     this.service.crearReunion({
       nombre: value.nombre.trim(),
       fecha: value.fecha,
-      bautismoJornadaId: value.bautismoJornadaId!,
     }).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.creando.set(false)),
@@ -115,29 +102,6 @@ export class BienvenidaAdminComponent implements OnInit {
         this.seleccionarReunion(reunion.id);
       },
       error: error => this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible crear la reunión.' })),
-    });
-  }
-
-  vincularBautismo(bautismoJornadaId: number, select?: HTMLSelectElement): void {
-    const reunion = this.reunionSeleccionada();
-    if (!reunion || !bautismoJornadaId || reunion.bautismoJornadaId === bautismoJornadaId
-        || this.vinculandoBautismo()) return;
-    this.vinculandoBautismo.set(true);
-    this.limpiarMensajes();
-    this.service.vincularBautismo(reunion.id, bautismoJornadaId).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.vinculandoBautismo.set(false)),
-    ).subscribe({
-      next: actualizada => {
-        this.reuniones.update(lista => lista.map(item => item.id === actualizada.id ? actualizada : item));
-        this.mensaje.set('Jornada de Bautismos vinculada a la reunión.');
-      },
-      error: error => {
-        if (select) select.value = reunion.bautismoJornadaId?.toString() ?? '';
-        this.error.set(this.errorMapper.message(error, {
-          fallback: 'No fue posible vincular la jornada de Bautismos.',
-        }));
-      },
     });
   }
 
@@ -189,12 +153,6 @@ export class BienvenidaAdminComponent implements OnInit {
 
   fueraDelPerfil(inscripcion: BienvenidaInscripcion): boolean {
     return !inscripcion.perfilObjetivo || !inscripcion.menosSeisMeses || inscripcion.bautizado;
-  }
-
-  etiquetaBautismo(resultado: BautismoResultado): string {
-    if (resultado === 'BAUTIZADO') return 'Bautizado';
-    if (resultado === 'NO_BAUTIZADO') return 'No bautizado';
-    return 'Pendiente';
   }
 
   async copiarEnlace(): Promise<void> {
@@ -272,15 +230,6 @@ export class BienvenidaAdminComponent implements OnInit {
         }
       },
       error: error => this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar las reuniones.' })),
-    });
-  }
-
-  private cargarJornadasBautismo(): void {
-    this.bautismoService.jornadas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: jornadas => this.jornadasBautismo.set(jornadas.filter(jornada => !jornada.historica)),
-      error: error => this.error.set(this.errorMapper.message(error, {
-        fallback: 'No fue posible cargar las jornadas de Bautismos.',
-      })),
     });
   }
 

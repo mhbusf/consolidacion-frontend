@@ -24,10 +24,10 @@ describe('BienvenidaService', () => {
     expect(request.request.method).toBe('GET');
     request.flush([]);
 
-    service.crearReunion({ nombre: 'Bienvenida abril', fecha: '2026-04-12', bautismoJornadaId: 7 }).subscribe();
+    service.crearReunion({ nombre: 'Bienvenida abril', fecha: '2026-04-12' }).subscribe();
     request = http.expectOne(`${api}/reuniones`);
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ nombre: 'Bienvenida abril', fecha: '2026-04-12', bautismoJornadaId: 7 });
+    expect(request.request.body).toEqual({ nombre: 'Bienvenida abril', fecha: '2026-04-12' });
     request.flush({ id: 4, nombre: 'Bienvenida abril', fecha: '2026-04-12', estado: 'ABIERTO', publicToken: 'abc' });
 
     service.cerrarReunion(4).subscribe();
@@ -35,12 +35,6 @@ describe('BienvenidaService', () => {
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toBeNull();
     request.flush(null);
-
-    service.vincularBautismo(4, 8).subscribe();
-    request = http.expectOne(`${api}/reuniones/4/bautismo`);
-    expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ bautismoJornadaId: 8 });
-    request.flush({});
 
     service.inscripciones(4).subscribe();
     request = http.expectOne(`${api}/reuniones/4/inscripciones`);
@@ -58,12 +52,11 @@ describe('BienvenidaService', () => {
     service.reunionPublica('token-publico').subscribe();
     let request = http.expectOne(`${publicApi}/token-publico`);
     expect(request.request.method).toBe('GET');
-    request.flush({ reunionNombre: 'Bienvenida', fecha: '2026-04-12', inscripcionesAbiertas: true, bautismo: null });
+    request.flush({ reunionNombre: 'Bienvenida', fecha: '2026-04-12', inscripcionesAbiertas: true });
 
     const body = {
       nombre: 'Ana', apellido: 'Pérez', telefono: '56912345678', invitadoPor: 'Luis Soto',
       tiempoIglesia: '8 meses', menosSeisMeses: false, bautizado: true, edad: 29,
-      deseaBautizarse: null, bautismoHorarioId: null, bautismoRedId: null,
     };
     service.inscribir('token-publico', body).subscribe();
     request = http.expectOne(`${publicApi}/token-publico/inscripciones`);
