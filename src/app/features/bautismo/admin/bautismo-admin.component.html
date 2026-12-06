@@ -58,13 +58,13 @@
 
   @if (cargando()) {
     <section class="empty">Cargando jornadas...</section>
-  } @else if (!jornadas().length) {
-    <section class="empty"><strong>Aún no hay jornadas</strong><span>Crea la primera para obtener el enlace público.</span></section>
+  } @else if (!jornadasOperativas().length) {
+    <section class="empty"><strong>No hay una jornada actual</strong><span>Los registros históricos permanecen disponibles únicamente en el dashboard anual. Crea una jornada para gestionar inscritos y confirmar bautismos reales.</span></section>
   } @else {
     <section class="journey-bar">
-      <label>Jornada<select [value]="jornadaSeleccionadaId()" #jornadaSelect (change)="seleccionarJornada(+jornadaSelect.value)">
-        @for (jornada of jornadas(); track jornada.id) {
-          <option [value]="jornada.id">{{ jornada.nombre }} · {{ jornada.fecha ? (jornada.fecha | date:'dd/MM/yyyy') : jornada.anio }} · {{ jornada.estado }}</option>
+      <label>Jornada actual<select [value]="jornadaSeleccionadaId()" #jornadaSelect (change)="seleccionarJornada(+jornadaSelect.value)">
+        @for (jornada of jornadasOperativas(); track jornada.id) {
+          <option [value]="jornada.id">{{ jornada.nombre }} · {{ jornada.fecha | date:'dd/MM/yyyy' }} · {{ jornada.estado }}</option>
         }
       </select></label>
       @if (jornadaSeleccionada(); as jornada) {
@@ -85,7 +85,7 @@
 
     <section class="current-networks" aria-labelledby="current-networks-title">
       <div class="section-heading">
-        <div><span class="eyebrow dark">Jornada seleccionada</span><h2 id="current-networks-title">Detalle por red</h2></div>
+        <div><span class="eyebrow dark">Inscritos de la jornada actual</span><h2 id="current-networks-title">Detalle por red</h2></div>
         <p>{{ metricasJornada().confirmados }} de {{ metricasJornada().total }} resultados confirmados</p>
       </div>
       @if (!resumenRedesJornada().length) {

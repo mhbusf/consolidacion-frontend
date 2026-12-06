@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
-import { BautismoDashboard, BautismoInscripcion } from '../../../core/models/bautismo.model';
+import { BautismoDashboard, BautismoInscripcion, BautismoJornada } from '../../../core/models/bautismo.model';
 import { BautismoService } from '../../../core/services/bautismo.service';
 import { HttpErrorMapperService } from '../../../core/services/http-error-mapper.service';
 import { BautismoAdminComponent } from './bautismo-admin.component';
@@ -44,6 +44,7 @@ describe('BautismoAdminComponent', () => {
     const segunda = new Subject<BautismoInscripcion[]>();
     service.inscripciones.and.returnValues(primera, segunda);
     const component = fixture.componentInstance;
+    component.jornadas.set([jornada(1), jornada(2)]);
     component.inscripciones.set([inscripcion(99, 9)]);
     component.redSeleccionadaId.set(3);
 
@@ -86,6 +87,29 @@ describe('BautismoAdminComponent', () => {
 
     expect(component.redesDelAnio().map(item => item.red)).toEqual(['Pastor José Ferrada']);
     expect(service.dashboard).toHaveBeenCalledWith(2025);
+  });
+
+  it('deja los históricos solo en el dashboard y carga la jornada operativa', () => {
+    service.jornadas.and.returnValue(of([
+      jornada(90, true, 'Histórico 2025'),
+      jornada(13, false, 'Fiesta Bautismo Diciembre 2026'),
+    ]));
+
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const opciones: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('.journey-bar option'));
+    expect(component.jornadas().length).toBe(2);
+    expect(component.jornadasOperativas().map(item => item.id)).toEqual([13]);
+    expect(component.jornadaSeleccionadaId()).toBe(13);
+    expect(opciones.length).toBe(1);
+    expect(opciones[0].textContent).toContain('Fiesta Bautismo Diciembre 2026');
+    expect(service.inscripciones).toHaveBeenCalledWith(13);
+    expect(service.inscripciones).not.toHaveBeenCalledWith(90);
+
+    component.seleccionarJornada(90);
+
+    expect(component.jornadaSeleccionadaId()).toBe(13);
   });
 
   it('resume y filtra por red la jornada seleccionada', () => {
@@ -166,6 +190,14 @@ describe('BautismoAdminComponent', () => {
       servidorGdc: 'Juan Servidor', redId, red, horarioId: 2,
       horario: '11:00:00', resultado, origen: 'PUBLICO',
       fechaInscripcion: '2026-11-30T12:00:00', fechaResultado: null,
+    };
+  }
+
+  function jornada(id: number, historica = false, nombre = `Jornada ${id}`): BautismoJornada {
+    return {
+      id, nombre, fecha: historica ? null : '2026-12-13', anio: historica ? 2025 : 2026,
+      estado: historica ? 'CERRADO' : 'ABIERTO', historica, publicToken: historica ? null : `token-${id}`,
+      horarios: historica ? [] : [{ id: id * 10, hora: '11:00:00' }],
     };
   }
 });

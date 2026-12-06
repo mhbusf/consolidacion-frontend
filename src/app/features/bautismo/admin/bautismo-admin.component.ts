@@ -73,8 +73,9 @@ export class BautismoAdminComponent implements OnInit {
   readonly error = signal('');
   readonly copiado = signal(false);
 
+  readonly jornadasOperativas = computed(() => this.jornadas().filter(item => !item.historica));
   readonly jornadaSeleccionada = computed(() =>
-    this.jornadas().find(item => item.id === this.jornadaSeleccionadaId()) ?? null);
+    this.jornadasOperativas().find(item => item.id === this.jornadaSeleccionadaId()) ?? null);
   readonly urlPublica = computed(() => {
     const token = this.jornadaSeleccionada()?.publicToken;
     return token ? `${window.location.origin}/bautismo/${token}` : '';
@@ -157,6 +158,7 @@ export class BautismoAdminComponent implements OnInit {
   }
 
   seleccionarJornada(id: number): void {
+    if (!this.jornadasOperativas().some(item => item.id === id)) return;
     this.jornadaSeleccionadaId.set(id);
     this.inscripciones.set([]);
     this.busqueda.set('');
@@ -269,8 +271,14 @@ export class BautismoAdminComponent implements OnInit {
     ).subscribe({
       next: jornadas => {
         this.jornadas.set(jornadas);
-        const seleccionada = jornadas.find(item => item.id === this.jornadaSeleccionadaId()) ?? jornadas[0];
-        if (seleccionada) this.seleccionarJornada(seleccionada.id);
+        const operativas = jornadas.filter(item => !item.historica);
+        const seleccionada = operativas.find(item => item.id === this.jornadaSeleccionadaId()) ?? operativas[0];
+        if (seleccionada) {
+          this.seleccionarJornada(seleccionada.id);
+        } else {
+          this.jornadaSeleccionadaId.set(null);
+          this.inscripciones.set([]);
+        }
       },
       error: error => this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar las jornadas.' })),
     });
