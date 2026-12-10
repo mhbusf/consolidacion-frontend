@@ -167,6 +167,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'plan-vida-abundante/bautismos/reportes',
+    loadComponent: () => import('./features/bautismo/reportes/bautismo-reportes.component').then(m => m.BautismoReportesComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_SUPER_ADMIN'] }
+  },
+
+  {
     path: 'encuentro-poder',
     loadComponent: () => import('./features/encuentro-poder/dashboard/encuentro-dashboard.component').then(m => m.EncuentroDashboardComponent),
     canActivate: [authGuard],

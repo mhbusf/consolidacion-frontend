@@ -1,0 +1,82 @@
+<main class="reports-page">
+  <header class="hero">
+    <div>
+      <span class="eyebrow">Plan de Vida Abundante</span>
+      <h1>Reportes de Bautismos</h1>
+      <p>Resultados históricos, redes y servidores GDC reunidos en una sola vista.</p>
+    </div>
+    <button class="excel-button" type="button" (click)="exportarExcel()"
+      [disabled]="exportando() || cargando() || !reporte()" [attr.aria-busy]="exportando()">
+      {{ exportando() ? 'Generando Excel...' : 'Descargar Excel' }}
+    </button>
+  </header>
+
+  @if (errorExportacion()) { <div class="alert" role="alert">{{ errorExportacion() }}</div> }
+
+  @if (cargando()) {
+    <div class="state" aria-live="polite">Preparando el reporte...</div>
+  } @else if (error()) {
+    <div class="state error" role="alert"><span>{{ error() }}</span><button type="button" (click)="cargarReporte()">Reintentar</button></div>
+  } @else if (reporte(); as data) {
+    <section class="filters" aria-label="Filtros del reporte">
+      <div><span class="filter-kicker">Alcance del análisis</span><strong>Filtra la vista y el archivo Excel</strong></div>
+      <label>Año
+        <select [value]="anioSeleccionado() ?? ''" (change)="seleccionarAnio($event)">
+          <option value="">Todos los años</option>
+          @for (item of anios(); track item.anio) { <option [value]="item.anio">{{ item.anio }}</option> }
+        </select>
+      </label>
+      <label>Red
+        <select [value]="redSeleccionadaId() ?? ''" (change)="seleccionarRed($event)">
+          <option value="">Todas las redes</option>
+          @for (red of redes(); track red.id) { <option [value]="red.id">{{ red.nombre }}</option> }
+        </select>
+      </label>
+    </section>
+
+    <section class="metrics" aria-label="Resumen general de Bautismos">
+      <article><span>Inscritos</span><strong>{{ totales().inscritos }}</strong></article>
+      <article class="pending"><span>Pendientes</span><strong>{{ totales().pendientes }}</strong></article>
+      <article class="success"><span>Bautizados</span><strong>{{ totales().bautizados }}</strong></article>
+      <article class="negative"><span>No bautizados</span><strong>{{ totales().noBautizados }}</strong></article>
+    </section>
+
+    <section class="report-section" aria-labelledby="annual-title">
+      <div class="section-heading"><div><span>01 · Histórico</span><h2 id="annual-title">Comparación anual</h2><p>La variación compara cada año con el anterior disponible.</p></div></div>
+      @if (!comparacionAnual().length) { <p class="empty">No hay resultados anuales para mostrar.</p> }
+      @else {
+        <div class="table-wrap"><table>
+          <caption class="sr-only">Comparación anual de resultados de Bautismos</caption>
+          <thead><tr><th scope="col">Año</th><th scope="col">Inscritos</th><th scope="col">Variación</th><th scope="col">Bautizados</th><th scope="col">Variación</th><th scope="col">Tasa de bautismo</th><th scope="col">Pendientes</th></tr></thead>
+          <tbody>@for (item of comparacionAnual(); track item.anio) {
+            <tr><td><strong>{{ item.anio }}</strong></td><td>{{ item.totales.inscritos }}</td><td><span class="delta" [class.positive]="(item.variacionInscritos ?? 0) > 0">{{ etiquetaVariacion(item.variacionInscritos) }}</span></td><td>{{ item.totales.bautizados }}</td><td><span class="delta" [class.positive]="(item.variacionBautizados ?? 0) > 0">{{ etiquetaVariacion(item.variacionBautizados) }}</span></td><td>{{ item.tasaBautismo === null ? 'No aplica' : (item.tasaBautismo | number:'1.1-1') + '%' }}</td><td>{{ item.totales.pendientes }}</td></tr>
+          }</tbody>
+        </table></div>
+      }
+    </section>
+
+    <section class="report-section" aria-labelledby="networks-title">
+      <div class="section-heading"><div><span>02 · Redes</span><h2 id="networks-title">Resultados por red</h2><p>Totales dentro del año y red seleccionados.</p></div></div>
+      @if (!redesResumen().length) { <p class="empty">No hay redes con resultados para este alcance.</p> }
+      @else {
+        <div class="network-grid">@for (red of redesResumen(); track red.redId) {
+          <article class="network-card"><span>{{ red.red }}</span><strong>{{ red.totales.bautizados }}</strong><p>bautizados de {{ red.totales.inscritos }} inscritos</p><dl><div><dt>Pendientes</dt><dd>{{ red.totales.pendientes }}</dd></div><div><dt>No bautizados</dt><dd>{{ red.totales.noBautizados }}</dd></div></dl></article>
+        }</div>
+      }
+    </section>
+
+    <section class="report-section servers-section" aria-labelledby="servers-title">
+      <div class="section-heading"><div><span>03 · Servicio GDC</span><h2 id="servers-title">Servidores agrupados por red</h2><p>Mayúsculas, acentos y espacios no separan a un mismo servidor; variantes ortográficas sí.</p></div></div>
+      @if (!servidoresPorRed().length) { <p class="empty">No hay servidores GDC para este alcance.</p> }
+      @for (red of servidoresPorRed(); track red.redId) {
+        <article class="server-group"><header><div><span>Red</span><h3>{{ red.red }}</h3></div><strong>{{ red.totales.inscritos }} registros</strong></header>
+          <div class="table-wrap"><table><caption class="sr-only">Servidores GDC de {{ red.red }}</caption><thead><tr><th scope="col">Servidor GDC</th><th scope="col">Inscritos</th><th scope="col">Bautizados</th><th scope="col">Pendientes</th><th scope="col">No bautizados</th></tr></thead><tbody>
+            @for (servidor of red.servidoresGdc; track servidor.claveNormalizada ?? 'sin-dato') {
+              <tr><td><strong>{{ servidor.sinDato ? 'Sin servidor GDC registrado' : servidor.servidorGdc }}</strong></td><td>{{ servidor.totales.inscritos }}</td><td>{{ servidor.totales.bautizados }}</td><td>{{ servidor.totales.pendientes }}</td><td>{{ servidor.totales.noBautizados }}</td></tr>
+            }
+          </tbody></table></div>
+        </article>
+      }
+    </section>
+  }
+</main>

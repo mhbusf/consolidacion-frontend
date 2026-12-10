@@ -1,0 +1,14 @@
+.report-link {
+  display: inline-flex;
+  margin-top: 14px;
+  padding: 9px 13px;
+  border: 1px solid #ffffff55;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.report-link:hover {
+  background: #ffffff18;
+}

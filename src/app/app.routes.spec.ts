@@ -62,11 +62,15 @@ describe('rutas de Encuentro de Poder', () => {
   it('expone Bautismos como ruta pública y reserva su panel a SUPER_ADMIN', () => {
     const publicRoute = routes.find(route => route.path === 'bautismo/:token');
     const adminRoute = routes.find(route => route.path === 'plan-vida-abundante/bautismos');
+    const reportesRoute = routes.find(route => route.path === 'plan-vida-abundante/bautismos/reportes');
 
     expect(publicRoute?.canActivate).toBeUndefined();
     expect(typeof publicRoute?.loadComponent).toBe('function');
     expect(adminRoute?.data?.['roles']).toEqual(['ROLE_SUPER_ADMIN']);
     expect(adminRoute?.canActivate?.length).toBe(1);
+    expect(reportesRoute?.data?.['roles']).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(reportesRoute?.canActivate?.length).toBe(1);
+    expect(typeof reportesRoute?.loadComponent).toBe('function');
   });
 
   it('configura rutas públicas, administrativas y de líder para Discipulado', () => {

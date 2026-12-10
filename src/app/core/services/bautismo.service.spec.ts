@@ -70,6 +70,25 @@ describe('BautismoService', () => {
     request.flush({ inscritos: 0, pendientes: 0, bautizados: 0, noBautizados: 0, porAnio: [], porRed: [] });
   });
 
+  it('consulta y exporta los reportes con filtros opcionales', () => {
+    service.reporte().subscribe();
+    let request = http.expectOne(`${api}/reportes`);
+    expect(request.request.method).toBe('GET');
+    request.flush({ totales: { inscritos: 0, pendientes: 0, bautizados: 0, noBautizados: 0 }, anios: [] });
+
+    service.exportarReporte(2026, 3).subscribe();
+    request = http.expectOne(candidate => candidate.url === `${api}/reportes/xlsx`);
+    expect(request.request.params.get('anio')).toBe('2026');
+    expect(request.request.params.get('redId')).toBe('3');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob());
+
+    service.exportarReporte().subscribe();
+    request = http.expectOne(candidate => candidate.url === `${api}/reportes/xlsx`);
+    expect(request.request.params.keys()).toEqual([]);
+    request.flush(new Blob());
+  });
+
   it('codifica el token y mantiene mínimo el contrato público', () => {
     service.jornadaPublica('token con espacio').subscribe();
     let request = http.expectOne(`${publicApi}/token%20con%20espacio`);

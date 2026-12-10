@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
-import { BautismoDashboard, BautismoInscripcion, BautismoJornada } from '../../../core/models/bautismo.model';
+import { BautismoInscripcion, BautismoJornada } from '../../../core/models/bautismo.model';
 import { BautismoService } from '../../../core/services/bautismo.service';
 import { HttpErrorMapperService } from '../../../core/services/http-error-mapper.service';
 import { BautismoAdminComponent } from './bautismo-admin.component';
@@ -11,19 +12,17 @@ describe('BautismoAdminComponent', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<BautismoService>('BautismoService', [
-      'jornadas', 'redes', 'dashboard', 'inscripciones', 'crearJornada', 'cerrarJornada',
+      'jornadas', 'redes', 'inscripciones', 'crearJornada', 'cerrarJornada',
       'crearRed', 'actualizarEstadoRed', 'actualizarResultado',
     ]);
     service.jornadas.and.returnValue(of([]));
     service.redes.and.returnValue(of([]));
-    service.dashboard.and.returnValue(of({
-      inscritos: 0, pendientes: 0, bautizados: 0, noBautizados: 0, porAnio: [], porRed: [],
-    }));
     service.inscripciones.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [BautismoAdminComponent],
       providers: [
+        provideRouter([]),
         { provide: BautismoService, useValue: service },
         { provide: HttpErrorMapperService, useValue: { message: () => 'Error' } },
       ],
@@ -31,12 +30,13 @@ describe('BautismoAdminComponent', () => {
     fixture = TestBed.createComponent(BautismoAdminComponent);
   });
 
-  it('carga jornadas, redes y dashboard al iniciar', () => {
+  it('carga jornadas y redes al iniciar y enlaza los reportes', () => {
     fixture.detectChanges();
 
     expect(service.jornadas).toHaveBeenCalled();
     expect(service.redes).toHaveBeenCalled();
-    expect(service.dashboard).toHaveBeenCalled();
+    const reportes: HTMLAnchorElement = fixture.nativeElement.querySelector('.report-link');
+    expect(reportes.getAttribute('href')).toBe('/plan-vida-abundante/bautismos/reportes');
   });
 
   it('limpia el roster e ignora respuestas de una jornada anterior', () => {
@@ -58,38 +58,7 @@ describe('BautismoAdminComponent', () => {
     expect(component.inscripciones().map(item => item.id)).toEqual([2]);
   });
 
-  it('muestra las redes del año más reciente y permite cambiarlo', () => {
-    const dashboard: BautismoDashboard = {
-      inscritos: 254, pendientes: 0, bautizados: 254, noBautizados: 0,
-      porAnio: [
-        { anio: 2026, inscritos: 85, pendientes: 0, bautizados: 85, noBautizados: 0 },
-        { anio: 2025, inscritos: 87, pendientes: 0, bautizados: 87, noBautizados: 0 },
-      ],
-      porRed: [],
-    };
-    service.dashboard.and.callFake((anio?: number) => of({
-      ...dashboard,
-      porRed: anio === 2025
-        ? [{ redId: 2, red: 'Pastor José Ferrada', inscritos: 30, pendientes: 0, bautizados: 30, noBautizados: 0 }]
-        : anio === 2026
-          ? [{ redId: 1, red: 'Ministerio infantil', inscritos: 6, pendientes: 0, bautizados: 6, noBautizados: 0 }]
-          : [],
-    }));
-
-    fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    expect(component.anioRedSeleccionado()).toBe(2026);
-    expect(component.redesDelAnio().map(item => item.red)).toEqual(['Ministerio infantil']);
-    expect(service.dashboard).toHaveBeenCalledWith(2026);
-
-    component.seleccionarAnioRed(2025);
-
-    expect(component.redesDelAnio().map(item => item.red)).toEqual(['Pastor José Ferrada']);
-    expect(service.dashboard).toHaveBeenCalledWith(2025);
-  });
-
-  it('deja los históricos solo en el dashboard y carga la jornada operativa', () => {
+  it('deja los históricos fuera del selector y carga la jornada operativa', () => {
     service.jornadas.and.returnValue(of([
       jornada(90, true, 'Histórico 2025'),
       jornada(13, false, 'Fiesta Bautismo Diciembre 2026'),
@@ -144,7 +113,6 @@ describe('BautismoAdminComponent', () => {
     expect(service.actualizarResultado).toHaveBeenCalledOnceWith(1, 'BAUTIZADO');
     expect(component.inscripciones()[0].resultado).toBe('BAUTIZADO');
     expect(component.metricasJornada().bautizados).toBe(1);
-    expect(service.dashboard).toHaveBeenCalled();
   });
 
   it('conecta los controles visibles de red y bautismo real', () => {

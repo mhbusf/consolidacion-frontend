@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -9,6 +9,7 @@ import {
   BautismoJornada,
   BautismoJornadaPublica,
   BautismoRed,
+  BautismoReporte,
   BautismoResultado,
   CrearBautismoInscripcionRequest,
   CrearBautismoJornadaRequest,
@@ -57,6 +58,21 @@ export class BautismoService {
     if (anio !== undefined) params = params.set('anio', anio);
     if (redId !== undefined) params = params.set('redId', redId);
     return this.http.get<BautismoDashboard>(`${this.api}/dashboard`, { params });
+  }
+
+  reporte(): Observable<BautismoReporte> {
+    return this.http.get<BautismoReporte>(`${this.api}/reportes`);
+  }
+
+  exportarReporte(anio?: number, redId?: number): Observable<HttpResponse<Blob>> {
+    let params = new HttpParams();
+    if (anio !== undefined) params = params.set('anio', anio);
+    if (redId !== undefined) params = params.set('redId', redId);
+    return this.http.get(`${this.api}/reportes/xlsx`, {
+      params,
+      observe: 'response',
+      responseType: 'blob',
+    });
   }
 
   jornadaPublica(token: string): Observable<BautismoJornadaPublica> {

@@ -93,6 +93,38 @@ export interface BautismoDashboard {
   porRed: BautismoResumenRed[];
 }
 
+export interface BautismoReporteTotales {
+  inscritos: number;
+  pendientes: number;
+  bautizados: number;
+  noBautizados: number;
+}
+
+export interface BautismoReporteServidor {
+  claveNormalizada: string | null;
+  servidorGdc: string | null;
+  sinDato: boolean;
+  totales: BautismoReporteTotales;
+}
+
+export interface BautismoReporteRed {
+  redId: number;
+  red: string;
+  totales: BautismoReporteTotales;
+  servidoresGdc: BautismoReporteServidor[];
+}
+
+export interface BautismoReporteAnio {
+  anio: number;
+  totales: BautismoReporteTotales;
+  redes: BautismoReporteRed[];
+}
+
+export interface BautismoReporte {
+  totales: BautismoReporteTotales;
+  anios: BautismoReporteAnio[];
+}
+
 export interface BautismoInscripcionResultado {
   resultado: string;
 }

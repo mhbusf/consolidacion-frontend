@@ -2,9 +2,9 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
-  BautismoDashboard,
   BautismoInscripcion,
   BautismoJornada,
   BautismoRed,
@@ -16,21 +16,12 @@ import { HttpErrorMapperService } from '../../../core/services/http-error-mapper
 
 type FiltroResultado = 'TODOS' | BautismoResultado;
 
-const DASHBOARD_VACIO: BautismoDashboard = {
-  inscritos: 0,
-  pendientes: 0,
-  bautizados: 0,
-  noBautizados: 0,
-  porAnio: [],
-  porRed: [],
-};
-
 @Component({
   selector: 'app-bautismo-admin',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './bautismo-admin.component.html',
-  styleUrl: './bautismo-admin.component.css',
+  styleUrls: ['./bautismo-admin.component.css', './bautismo-admin-links.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BautismoAdminComponent implements OnInit {
@@ -39,8 +30,6 @@ export class BautismoAdminComponent implements OnInit {
   private readonly errorMapper = inject(HttpErrorMapperService);
   private readonly destroyRef = inject(DestroyRef);
   private loadSequence = 0;
-  private dashboardSequence = 0;
-  private redesAnioSequence = 0;
 
   readonly jornadaForm = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -55,15 +44,11 @@ export class BautismoAdminComponent implements OnInit {
   readonly jornadaSeleccionadaId = signal<number | null>(null);
   readonly inscripciones = signal<BautismoInscripcion[]>([]);
   readonly redes = signal<BautismoRed[]>([]);
-  readonly dashboard = signal<BautismoDashboard>(DASHBOARD_VACIO);
-  readonly anioRedSeleccionado = signal<number | null>(null);
-  readonly redesDelAnio = signal<BautismoResumenRed[]>([]);
   readonly busqueda = signal('');
   readonly filtro = signal<FiltroResultado>('TODOS');
   readonly redSeleccionadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly cargandoInscripciones = signal(false);
-  readonly cargandoRedesAnio = signal(false);
   readonly creandoJornada = signal(false);
   readonly creandoRed = signal(false);
   readonly cerrando = signal(false);
@@ -127,7 +112,6 @@ export class BautismoAdminComponent implements OnInit {
   ngOnInit(): void {
     this.cargarJornadas();
     this.cargarRedes();
-    this.cargarDashboard();
   }
 
   crearJornada(): void {
@@ -232,19 +216,12 @@ export class BautismoAdminComponent implements OnInit {
     ).subscribe({
       next: actualizada => {
         this.inscripciones.update(items => items.map(item => item.id === actualizada.id ? actualizada : item));
-        this.cargarDashboard();
       },
       error: error => {
         this.inscripciones.update(items => [...items]);
         this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible actualizar el resultado.' }));
       },
     });
-  }
-
-  seleccionarAnioRed(anio: number): void {
-    if (anio === this.anioRedSeleccionado()) return;
-    this.anioRedSeleccionado.set(anio);
-    this.cargarRedesPorAnio(anio);
   }
 
   async copiarEnlace(): Promise<void> {
@@ -288,51 +265,6 @@ export class BautismoAdminComponent implements OnInit {
     this.service.redes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: redes => this.redes.set(redes),
       error: error => this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar las redes.' })),
-    });
-  }
-
-  private cargarDashboard(): void {
-    const sequence = ++this.dashboardSequence;
-    this.service.dashboard().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: dashboard => {
-        if (sequence !== this.dashboardSequence) return;
-        this.dashboard.set(dashboard);
-        const anios = dashboard.porAnio.map(item => item.anio);
-        const seleccionado = this.anioRedSeleccionado();
-        const anio = seleccionado !== null && anios.includes(seleccionado) ? seleccionado : (anios[0] ?? null);
-        this.anioRedSeleccionado.set(anio);
-        if (anio === null) {
-          this.redesDelAnio.set([]);
-        } else {
-          this.cargarRedesPorAnio(anio);
-        }
-      },
-      error: error => {
-        if (sequence === this.dashboardSequence) {
-          this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar el dashboard.' }));
-        }
-      },
-    });
-  }
-
-  private cargarRedesPorAnio(anio: number): void {
-    const sequence = ++this.redesAnioSequence;
-    this.cargandoRedesAnio.set(true);
-    this.service.dashboard(anio).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => { if (sequence === this.redesAnioSequence) this.cargandoRedesAnio.set(false); }),
-    ).subscribe({
-      next: dashboard => {
-        if (sequence === this.redesAnioSequence && anio === this.anioRedSeleccionado()) {
-          this.redesDelAnio.set(dashboard.porRed);
-        }
-      },
-      error: error => {
-        if (sequence === this.redesAnioSequence) {
-          this.redesDelAnio.set([]);
-          this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar las redes del año.' }));
-        }
-      },
     });
   }
 

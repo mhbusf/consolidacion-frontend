@@ -1,6 +1,6 @@
 <main class="admin-page">
   <header class="hero">
-    <div class="hero-copy"><span class="eyebrow">Plan de Vida Abundante</span><h1>Bautismos</h1><p>Configura jornadas, comparte el formulario y confirma a quienes fueron bautizados.</p></div>
+    <div class="hero-copy"><span class="eyebrow">Plan de Vida Abundante</span><h1>Bautismos</h1><p>Configura jornadas, comparte el formulario y confirma a quienes fueron bautizados.</p><a class="report-link" routerLink="/plan-vida-abundante/bautismos/reportes">Ver reportes de Bautismos</a></div>
     <form class="create-form" [formGroup]="jornadaForm" (ngSubmit)="crearJornada()">
       <label>Nombre de la jornada<input formControlName="nombre" maxlength="120" placeholder="Bautismos diciembre"></label>
       <label>Fecha<input type="date" formControlName="fecha"></label>
@@ -11,38 +11,6 @@
 
   @if (mensaje()) { <div class="notice success" role="status">{{ mensaje() }}</div> }
   @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
-
-  <section class="global-dashboard">
-    <div class="section-heading"><div><span class="eyebrow dark">Resumen histórico</span><h2>Dashboard de Bautismos</h2></div><p>Resultados consolidados por año y red.</p></div>
-    <div class="metrics global" aria-label="Métricas generales">
-      <article><span>Inscritos</span><strong>{{ dashboard().inscritos }}</strong></article>
-      <article class="pending"><span>Pendientes</span><strong>{{ dashboard().pendientes }}</strong></article>
-      <article class="baptized"><span>Bautizados</span><strong>{{ dashboard().bautizados }}</strong></article>
-      <article class="negative"><span>No bautizados</span><strong>{{ dashboard().noBautizados }}</strong></article>
-    </div>
-    <div class="summary-grid">
-      <article class="summary-card"><h3>Por año</h3>
-        @if (!dashboard().porAnio.length) { <p class="muted">Aún no hay resultados.</p> }
-        @for (item of dashboard().porAnio; track item.anio) {
-          <div class="summary-row"><strong>{{ item.anio }}</strong><span>{{ item.bautizados }} bautizados</span><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes</small></div>
-        }
-      </article>
-      <article class="summary-card">
-        <div class="summary-card-heading"><h3>Redes por año</h3>
-          @if (dashboard().porAnio.length) {
-            <label class="summary-year-filter">Año<select [value]="anioRedSeleccionado()" #anioRed (change)="seleccionarAnioRed(+anioRed.value)">
-              @for (item of dashboard().porAnio; track item.anio) { <option [value]="item.anio">{{ item.anio }}</option> }
-            </select></label>
-          }
-        </div>
-        @if (cargandoRedesAnio()) { <p class="muted">Cargando redes del año...</p> }
-        @else if (!redesDelAnio().length) { <p class="muted">Aún no hay resultados para este año.</p> }
-        @for (item of redesDelAnio(); track item.redId) {
-          <div class="summary-row"><strong>{{ item.red }}</strong><span>{{ item.bautizados }} bautizados</span><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes</small></div>
-        }
-      </article>
-    </div>
-  </section>
 
   <section class="network-panel">
     <div><span class="eyebrow dark">Catálogo del formulario</span><h2>Redes</h2></div>
@@ -59,7 +27,7 @@
   @if (cargando()) {
     <section class="empty">Cargando jornadas...</section>
   } @else if (!jornadasOperativas().length) {
-    <section class="empty"><strong>No hay una jornada actual</strong><span>Los registros históricos permanecen disponibles únicamente en el dashboard anual. Crea una jornada para gestionar inscritos y confirmar bautismos reales.</span></section>
+    <section class="empty"><strong>No hay una jornada actual</strong><span>Los registros históricos permanecen disponibles en Reportes de Bautismos. Crea una jornada para gestionar inscritos y confirmar bautismos reales.</span></section>
   } @else {
     <section class="journey-bar">
       <label>Jornada actual<select [value]="jornadaSeleccionadaId()" #jornadaSelect (change)="seleccionarJornada(+jornadaSelect.value)">
