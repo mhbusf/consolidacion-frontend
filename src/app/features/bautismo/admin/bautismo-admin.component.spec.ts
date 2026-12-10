@@ -101,6 +101,23 @@ describe('BautismoAdminComponent', () => {
     expect(component.redSeleccionada()?.red).toBe('Pastor José Ferrada');
   });
 
+  it('agrupa por horario con las 11 arriba y las 19 abajo', () => {
+    const component = fixture.componentInstance;
+    component.inscripciones.set([
+      { ...inscripcion(1, 1), nombreCompleto: 'Carlos Soto', horario: '19:00:00' },
+      { ...inscripcion(2, 1), nombreCompleto: 'Beatriz Díaz', horario: '11:00:00' },
+      { ...inscripcion(3, 1), nombreCompleto: 'Ana Pérez', horario: '11:00:00' },
+      { ...inscripcion(4, 1), nombreCompleto: 'Daniela Mora', horario: null },
+    ]);
+
+    expect(component.gruposHorario().map(grupo => grupo.etiqueta))
+      .toEqual(['11:00', '19:00', 'Sin horario']);
+    expect(component.gruposHorario()[0].inscripciones.map(item => item.nombreCompleto))
+      .toEqual(['Ana Pérez', 'Beatriz Díaz']);
+    expect(component.gruposHorario()[1].inscripciones.map(item => item.nombreCompleto))
+      .toEqual(['Carlos Soto']);
+  });
+
   it('registra directamente quién se bautizó realmente', () => {
     const component = fixture.componentInstance;
     const pendiente = inscripcion(1, 1, 3, 'Pastor José Ferrada', 'PENDIENTE');

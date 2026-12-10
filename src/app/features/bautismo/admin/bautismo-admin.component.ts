@@ -108,6 +108,23 @@ export class BautismoAdminComponent implements OnInit {
         && (filtro === 'TODOS' || item.resultado === filtro);
     });
   });
+  readonly gruposHorario = computed(() => {
+    const grupos = new Map<string, BautismoInscripcion[]>();
+    const ordenadas = [...this.inscripcionesFiltradas()].sort((a, b) =>
+      (a.horario ?? '99:99:99').localeCompare(b.horario ?? '99:99:99')
+      || a.nombreCompleto.localeCompare(b.nombreCompleto, 'es'));
+    for (const item of ordenadas) {
+      const clave = item.horario?.slice(0, 5) ?? 'SIN_HORARIO';
+      const grupo = grupos.get(clave) ?? [];
+      grupo.push(item);
+      grupos.set(clave, grupo);
+    }
+    return [...grupos.entries()].map(([clave, inscripciones]) => ({
+      clave,
+      etiqueta: clave === 'SIN_HORARIO' ? 'Sin horario' : clave,
+      inscripciones,
+    }));
+  });
 
   ngOnInit(): void {
     this.cargarJornadas();

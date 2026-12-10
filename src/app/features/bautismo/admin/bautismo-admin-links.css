@@ -12,3 +12,59 @@
 .report-link:hover {
   background: #ffffff18;
 }
+
+.roster-time-row th {
+  padding: 12px 24px;
+  border-bottom: 1px solid #d8d2e8;
+  background: #eeeafd;
+  color: #35247d;
+  text-align: left;
+}
+
+.roster-time-row span {
+  margin-right: 9px;
+  color: #746f80;
+  font-size: .68rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.roster-time-row strong {
+  font-size: 1rem;
+}
+
+.roster-time-row small {
+  margin-left: 10px;
+  color: #746f80;
+  font-weight: 700;
+}
+
+.mobile-time-group {
+  display: grid;
+  gap: 12px;
+}
+
+.mobile-time-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #eeeafd;
+  color: #35247d;
+  font-size: 1.1rem;
+}
+
+.mobile-time-heading span {
+  color: #746f80;
+  font-size: .66rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.mobile-time-heading small {
+  margin-left: auto;
+  color: #746f80;
+  font-size: .72rem;
+}
