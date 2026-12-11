@@ -130,6 +130,23 @@ describe('NavbarComponent', () => {
     expect(fixture.nativeElement.querySelector('.nav-brand a').getAttribute('href')).toBe('/discipulado/lider');
   });
 
+  it('muestra solo Bautismos y cambio de contraseña al perfil independiente', () => {
+    currentUser.next(userWithRole('ROLE_BAUTISMO'));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.querySelector('.nav-menu').textContent;
+    expect(text).toContain('Panel de Bautismos');
+    expect(text).toContain('Reportes de Bautismos');
+    expect(text).toContain('Cambiar Contraseña');
+    expect(text).not.toContain('Consolidación');
+    expect(text).not.toContain('Cafe con Jesus');
+    expect(text).not.toContain('Bienvenida');
+    expect(text).not.toContain('Encuentro');
+    expect(text).not.toContain('Discipulado');
+    expect(fixture.nativeElement.querySelector('.nav-brand a').getAttribute('href'))
+      .toBe('/plan-vida-abundante/bautismos');
+  });
+
   it('cierra el grupo desplegado con un segundo clic, clic exterior o Escape', () => {
     currentUser.next(userWithRole('ROLE_USER'));
     fixture.detectChanges();

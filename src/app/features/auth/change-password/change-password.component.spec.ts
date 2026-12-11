@@ -10,9 +10,10 @@ describe('ChangePasswordComponent navigation', () => {
   let component: ChangePasswordComponent;
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['mustChangePassword', 'isMentor', 'hasRole']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['mustChangePassword', 'isMentor', 'isBautismo', 'hasRole']);
     auth.mustChangePassword.and.returnValue(false);
     auth.isMentor.and.returnValue(false);
+    auth.isBautismo.and.returnValue(false);
     auth.hasRole.and.returnValue(false);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     component = new ChangePasswordComponent(new FormBuilder(), auth, router);
@@ -37,5 +38,13 @@ describe('ChangePasswordComponent navigation', () => {
     component.cancelar();
 
     expect(router.navigate).toHaveBeenCalledOnceWith(['/discipulado/lider']);
+  });
+
+  it('vuelve al panel para un perfil Bautismos independiente', () => {
+    auth.isBautismo.and.returnValue(true);
+
+    component.cancelar();
+
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/plan-vida-abundante/bautismos']);
   });
 });

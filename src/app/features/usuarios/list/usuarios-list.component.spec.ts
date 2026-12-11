@@ -49,13 +49,12 @@ describe('UsuariosListComponent permisos', () => {
     expect(fixture.nativeElement.querySelector('.persisted-roles').textContent).toContain('ADMIN');
 
     const user = fixture.componentInstance.usuarios[0];
-    fixture.componentInstance.toggleUserRole(user, RoleName.SUPER_ADMIN, { target: { checked: true } } as unknown as Event);
     fixture.componentInstance.toggleUserRole(user, RoleName.MENTOR, { target: { checked: true } } as unknown as Event);
     const updated: User = {
       ...user,
       roles: [
         { id: 1, name: RoleName.USER }, { id: 2, name: RoleName.ADMIN },
-        { id: 3, name: RoleName.MENTOR }, { id: 4, name: RoleName.SUPER_ADMIN },
+        { id: 3, name: RoleName.MENTOR },
       ],
     };
     auth.updateRoles.and.returnValue(of(updated));
@@ -63,7 +62,7 @@ describe('UsuariosListComponent permisos', () => {
     fixture.componentInstance.guardarRoles(user);
 
     expect(auth.updateRoles).toHaveBeenCalledOnceWith('usuario', [
-      RoleName.USER, RoleName.ADMIN, RoleName.MENTOR, RoleName.SUPER_ADMIN,
+      RoleName.USER, RoleName.ADMIN, RoleName.MENTOR,
     ]);
   });
 
@@ -78,6 +77,19 @@ describe('UsuariosListComponent permisos', () => {
 
     expect(fixture.componentInstance.tienePerfilProtegido(user)).toBeTrue();
     expect(fixture.componentInstance.tieneRolDiscipulador(user)).toBeTrue();
+  });
+
+  it('trata el perfil Bautismos como protegido', () => {
+    const user: User = {
+      id: 10,
+      username: 'bautismo',
+      email: 'bautismo@example.com',
+      enabled: true,
+      roles: [{ id: 11, name: RoleName.BAUTISMO }],
+    };
+
+    expect(fixture.componentInstance.tienePerfilProtegido(user)).toBeTrue();
+    expect(fixture.componentInstance.tieneRolBautismo(user)).toBeTrue();
   });
 
   it('muestra un mensaje seguro al fallar la desactivación', () => {

@@ -335,7 +335,11 @@ export class CrearUsuarioComponent {
   get roleOptions(): typeof ROLE_OPTIONS {
     return this.authService.isSuperAdmin()
       ? ROLE_OPTIONS
-      : ROLE_OPTIONS.filter(role => role.name !== RoleName.DISCIPULADOR);
+      : ROLE_OPTIONS.filter(role => ![
+        RoleName.DISCIPULADOR,
+        RoleName.BAUTISMO,
+        RoleName.SUPER_ADMIN,
+      ].includes(role.name));
   }
 
   onSubmit(): void {

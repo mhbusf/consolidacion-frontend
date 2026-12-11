@@ -520,6 +520,10 @@ export class LoginComponent implements OnInit {
     // Redirigir según el rol del usuario
     if (this.authService.isAdmin()) {
       this.router.navigate(['/dashboard']);
+    } else if (this.authService.hasRole(RoleName.USER)) {
+      this.router.navigate(['/consolidados']);
+    } else if (this.authService.isBautismo()) {
+      this.router.navigate(['/plan-vida-abundante/bautismos']);
     } else if (this.authService.hasRole(RoleName.DISCIPULADOR) && !this.authService.hasRole(RoleName.USER)) {
       this.router.navigate(['/discipulado/lider']);
     } else if (this.authService.isMentor() && !this.authService.hasRole(RoleName.USER)) {

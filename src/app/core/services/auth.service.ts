@@ -135,7 +135,8 @@ export class AuthService {
     if (roles.has(roleName)) return true;
     if (roles.has(RoleName.SUPER_ADMIN)) {
       return roleName === RoleName.ADMIN || roleName === RoleName.USER
-        || roleName === RoleName.MENTOR || roleName === RoleName.DISCIPULADOR;
+        || roleName === RoleName.MENTOR || roleName === RoleName.DISCIPULADOR
+        || roleName === RoleName.BAUTISMO;
     }
     return roleName === RoleName.USER && roles.has(RoleName.ADMIN);
   }
@@ -154,6 +155,10 @@ export class AuthService {
 
   isDiscipulador(): boolean {
     return this.hasRole(RoleName.DISCIPULADOR);
+  }
+
+  isBautismo(): boolean {
+    return this.hasRole(RoleName.BAUTISMO);
   }
 
   mustChangePassword(): boolean {

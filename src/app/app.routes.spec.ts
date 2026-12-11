@@ -59,16 +59,16 @@ describe('rutas de Encuentro de Poder', () => {
     expect(typeof adminRoute?.loadComponent).toBe('function');
   });
 
-  it('expone Bautismos como ruta pública y reserva su panel a SUPER_ADMIN', () => {
+  it('expone Bautismos como ruta pública y reserva su gestión a BAUTISMO', () => {
     const publicRoute = routes.find(route => route.path === 'bautismo/:token');
     const adminRoute = routes.find(route => route.path === 'plan-vida-abundante/bautismos');
     const reportesRoute = routes.find(route => route.path === 'plan-vida-abundante/bautismos/reportes');
 
     expect(publicRoute?.canActivate).toBeUndefined();
     expect(typeof publicRoute?.loadComponent).toBe('function');
-    expect(adminRoute?.data?.['roles']).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(adminRoute?.data?.['roles']).toEqual(['ROLE_BAUTISMO']);
     expect(adminRoute?.canActivate?.length).toBe(1);
-    expect(reportesRoute?.data?.['roles']).toEqual(['ROLE_SUPER_ADMIN']);
+    expect(reportesRoute?.data?.['roles']).toEqual(['ROLE_BAUTISMO']);
     expect(reportesRoute?.canActivate?.length).toBe(1);
     expect(typeof reportesRoute?.loadComponent).toBe('function');
   });

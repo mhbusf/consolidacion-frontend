@@ -16,7 +16,7 @@ import { filter, map, startWith } from 'rxjs';
           <div class="nav-brand">
             <a [routerLink]="homeLink()"
               aria-label="Ir al inicio del Sistema de Consolidación">
-              <span class="brand-icon">{{ isLeaderOnly() ? '✦' : '📋' }}</span>
+              <span class="brand-icon">{{ isSpecialistOnly() ? '✦' : '📋' }}</span>
               <span class="brand-text">Sistema de Consolidación</span>
             </a>
           </div>
@@ -28,7 +28,22 @@ import { filter, map, startWith } from 'rxjs';
             <span></span>
            </button>
            <ul class="nav-menu" id="main-navigation" [class.mobile-open]="mobileMenuOpen">
-             @if (isLeaderOnly()) {
+              @if (isSpecialistOnly()) {
+                @if (isBautismo()) {
+                  <li>
+                    <a routerLink="/plan-vida-abundante/bautismos" routerLinkActive="active"
+                      [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
+                      <span class="menu-icon">◉</span>
+                      Panel de Bautismos
+                    </a>
+                  </li>
+                  <li>
+                    <a routerLink="/plan-vida-abundante/bautismos/reportes" routerLinkActive="active" (click)="closeMenus()">
+                      <span class="menu-icon">▤</span>
+                      Reportes de Bautismos
+                    </a>
+                  </li>
+                }
                 @if (isMentor()) {
                 <li>
                   <a routerLink="/encuentro-poder/mentor" routerLinkActive="active" (click)="closeMenus()">
@@ -120,7 +135,7 @@ import { filter, map, startWith } from 'rxjs';
                 }
               </div>
             </li>
-             @if (isMentor() || isDiscipulador() || isSuperAdmin()) {
+             @if (isMentor() || isDiscipulador() || isBautismo() || isSuperAdmin()) {
               <li class="nav-group" [class.open]="openGroup === 'encuentro'" [class.active]="isRouteGroupActive(['/encuentro-poder', '/plan-vida-abundante', '/discipulado'])">
                 <button class="nav-group-toggle" type="button" (click)="toggleGroup('encuentro', $event)"
                   [attr.aria-expanded]="openGroup === 'encuentro'" aria-controls="submenu-encuentro">
@@ -194,6 +209,17 @@ import { filter, map, startWith } from 'rxjs';
                           Portal de Discipulado
                         </a>
                       }
+                      @if (isBautismo()) {
+                        <a routerLink="/plan-vida-abundante/bautismos" routerLinkActive="active"
+                          [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
+                          <span class="menu-icon">◉</span>
+                          Panel de Bautismos
+                        </a>
+                        <a routerLink="/plan-vida-abundante/bautismos/reportes" routerLinkActive="active" (click)="closeMenus()">
+                          <span class="menu-icon">▤</span>
+                          Reportes de Bautismos
+                        </a>
+                      }
                     }
                 </div>
               </li>
@@ -237,6 +263,8 @@ import { filter, map, startWith } from 'rxjs';
                      <span class="badge-role">ADMIN</span>
                     } @else if (isMentor()) {
                       <span class="badge-role mentor">MENTOR</span>
+                    } @else if (isBautismo()) {
+                      <span class="badge-role mentor">BAUTISMOS</span>
                     } @else if (isDiscipulador()) {
                       <span class="badge-role mentor">DISCIPULADOR</span>
                   }
@@ -742,12 +770,17 @@ export class NavbarComponent {
     role.name === 'ROLE_MENTOR' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly isDiscipulador = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_DISCIPULADOR' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
+  readonly isBautismo = computed(() => this.currentUser()?.roles.some(role =>
+    role.name === 'ROLE_BAUTISMO' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly hasEffectiveUser = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_USER' || role.name === 'ROLE_ADMIN' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
-  readonly isLeaderOnly = computed(() => (this.isMentor() || this.isDiscipulador()) && !this.hasEffectiveUser());
-  readonly homeLink = computed(() => this.isDiscipulador() && !this.isMentor() && this.isLeaderOnly()
+  readonly isSpecialistOnly = computed(() =>
+    (this.isMentor() || this.isDiscipulador() || this.isBautismo()) && !this.hasEffectiveUser());
+  readonly homeLink = computed(() => this.isBautismo() && this.isSpecialistOnly()
+    ? '/plan-vida-abundante/bautismos'
+    : this.isDiscipulador() && !this.isMentor() && this.isSpecialistOnly()
     ? '/discipulado/lider'
-    : this.isMentor() && this.isLeaderOnly() ? '/encuentro-poder/mentor' : '/consolidados');
+    : this.isMentor() && this.isSpecialistOnly() ? '/encuentro-poder/mentor' : '/consolidados');
   dropdownOpen = false;
   openGroup: 'consolidacion' | 'cafe' | 'encuentro' | 'usuario' | null = null;
   mobileMenuOpen = false;

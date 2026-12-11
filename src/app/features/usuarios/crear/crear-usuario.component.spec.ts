@@ -46,14 +46,17 @@ describe('CrearUsuarioComponent roles', () => {
     expect(labels).toContain('Administrador');
     expect(labels).toContain('Mentor');
     expect(labels).toContain('Discipulador');
+    expect(labels).toContain('Bautismos');
     expect(labels).toContain('Superadministrador');
   });
 
-  it('oculta el rol Discipulador a un administrador que no es superadministrador', () => {
+  it('oculta perfiles restringidos a un administrador que no es superadministrador', () => {
     auth.isSuperAdmin.and.returnValue(false);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Discipulador');
+    expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Bautismos');
+    expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Superadministrador');
   });
 
   it('crea los roles de forma atómica y normaliza dependencias', fakeAsync(() => {

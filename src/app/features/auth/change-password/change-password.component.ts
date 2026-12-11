@@ -266,7 +266,9 @@ export class ChangePasswordComponent {
 
   cancelar(): void {
     const esLiderSinUsuario = !this.authService.hasRole(RoleName.USER);
-    const destino = this.authService.hasRole(RoleName.DISCIPULADOR) && esLiderSinUsuario
+    const destino = this.authService.isBautismo() && esLiderSinUsuario
+      ? '/plan-vida-abundante/bautismos'
+      : this.authService.hasRole(RoleName.DISCIPULADOR) && esLiderSinUsuario
       ? '/discipulado/lider'
       : this.authService.isMentor() && esLiderSinUsuario ? '/encuentro-poder/mentor' : '/consolidados';
     this.router.navigate([destino]);

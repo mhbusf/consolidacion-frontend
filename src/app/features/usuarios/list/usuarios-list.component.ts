@@ -518,18 +518,27 @@ export class UsuariosListComponent implements OnInit {
     return user.roles.some(r => r.name === 'ROLE_DISCIPULADOR');
   }
 
+  tieneRolBautismo(user: User): boolean {
+    return user.roles.some(r => r.name === 'ROLE_BAUTISMO');
+  }
+
   esPerfilUsuario(user: User): boolean {
     return user.roles.length === 1 && user.roles[0].name === 'ROLE_USER';
   }
 
   tienePerfilProtegido(user: User): boolean {
-    return this.tieneRolMentor(user) || this.tieneRolDiscipulador(user) || this.tieneRolSuperAdmin(user);
+    return this.tieneRolMentor(user) || this.tieneRolDiscipulador(user)
+      || this.tieneRolBautismo(user) || this.tieneRolSuperAdmin(user);
   }
 
   get roleOptions(): typeof ROLE_OPTIONS {
     return this.esSuperAdmin
       ? ROLE_OPTIONS
-      : ROLE_OPTIONS.filter(role => role.name !== RoleName.DISCIPULADOR);
+      : ROLE_OPTIONS.filter(role => ![
+        RoleName.DISCIPULADOR,
+        RoleName.BAUTISMO,
+        RoleName.SUPER_ADMIN,
+      ].includes(role.name));
   }
 
   nombreCompleto(user: User): string {

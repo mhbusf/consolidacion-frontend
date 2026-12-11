@@ -163,14 +163,14 @@ export const routes: Routes = [
     path: 'plan-vida-abundante/bautismos',
     loadComponent: () => import('./features/bautismo/admin/bautismo-admin.component').then(m => m.BautismoAdminComponent),
     canActivate: [authGuard],
-    data: { roles: ['ROLE_SUPER_ADMIN'] }
+    data: { roles: ['ROLE_BAUTISMO'] }
   },
 
   {
     path: 'plan-vida-abundante/bautismos/reportes',
     loadComponent: () => import('./features/bautismo/reportes/bautismo-reportes.component').then(m => m.BautismoReportesComponent),
     canActivate: [authGuard],
-    data: { roles: ['ROLE_SUPER_ADMIN'] }
+    data: { roles: ['ROLE_BAUTISMO'] }
   },
 
   {

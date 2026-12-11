@@ -12,7 +12,7 @@ describe('AuthService roles', () => {
     localStorage.clear();
   });
 
-  it('hace que SUPER_ADMIN herede ADMIN, USER, MENTOR y DISCIPULADOR', () => {
+  it('hace que SUPER_ADMIN herede ADMIN, USER, MENTOR, DISCIPULADOR y BAUTISMO', () => {
     service = serviceWithRole(RoleName.SUPER_ADMIN);
 
     expect(service.isSuperAdmin()).toBeTrue();
@@ -20,6 +20,7 @@ describe('AuthService roles', () => {
     expect(service.hasRole(RoleName.USER)).toBeTrue();
     expect(service.hasRole(RoleName.MENTOR)).toBeTrue();
     expect(service.hasRole(RoleName.DISCIPULADOR)).toBeTrue();
+    expect(service.hasRole(RoleName.BAUTISMO)).toBeTrue();
   });
 
   it('mantiene MENTOR independiente de USER y ADMIN', () => {
@@ -51,6 +52,16 @@ describe('AuthService roles', () => {
 
     expect(service.isAdmin()).toBeTrue();
     expect(service.isSuperAdmin()).toBeFalse();
+  });
+
+  it('mantiene BAUTISMO independiente de los demás perfiles', () => {
+    service = serviceWithRole(RoleName.BAUTISMO);
+
+    expect(service.isBautismo()).toBeTrue();
+    expect(service.hasRole(RoleName.USER)).toBeFalse();
+    expect(service.isAdmin()).toBeFalse();
+    expect(service.isMentor()).toBeFalse();
+    expect(service.isDiscipulador()).toBeFalse();
   });
 
   it('reemplaza los roles con un body atómico y retorna el usuario actualizado', () => {
