@@ -74,6 +74,18 @@
 
     <section class="roster">
       <div class="roster-heading"><div><span class="eyebrow dark">Lista operativa</span><h2>Confirmar bautismos reales</h2></div>@if (redSeleccionada(); as red) { <button type="button" class="selected-network" [attr.aria-label]="'Quitar filtro de red ' + red.red" (click)="seleccionarRed(null)">{{ red.red }} <span aria-hidden="true">×</span></button> }</div>
+      @if (resumenHorariosJornada().length) {
+        <div class="schedule-totals" aria-label="Totales de inscritos por horario">
+          @for (horario of resumenHorariosJornada(); track horario.clave) {
+            <article class="schedule-total">
+              <span>Horario</span>
+              <strong>{{ horario.etiqueta }}</strong>
+              <b>{{ horario.total }}</b>
+              <small>{{ horario.total === 1 ? 'persona' : 'personas' }}</small>
+            </article>
+          }
+        </div>
+      }
       <div class="toolbar"><label class="search"><span>Buscar personas</span><input #search type="search" [value]="busqueda()" (input)="busqueda.set(search.value)" placeholder="Nombre, teléfono, servidor o red"></label>
         <div class="filters"><button type="button" [class.active]="filtro() === 'TODOS'" (click)="filtro.set('TODOS')">Todos</button><button type="button" [class.active]="filtro() === 'PENDIENTE'" (click)="filtro.set('PENDIENTE')">Pendientes</button><button type="button" [class.active]="filtro() === 'BAUTIZADO'" (click)="filtro.set('BAUTIZADO')">Bautizados</button><button type="button" [class.active]="filtro() === 'NO_BAUTIZADO'" (click)="filtro.set('NO_BAUTIZADO')">No bautizados</button></div>
       </div>

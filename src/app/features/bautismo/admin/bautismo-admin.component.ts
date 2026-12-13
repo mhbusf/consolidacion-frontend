@@ -108,6 +108,23 @@ export class BautismoAdminComponent implements OnInit {
         && (filtro === 'TODOS' || item.resultado === filtro);
     });
   });
+  readonly resumenHorariosJornada = computed(() => {
+    const conteos = new Map<string, number>();
+    for (const horario of this.jornadaSeleccionada()?.horarios ?? []) {
+      conteos.set(horario.hora.slice(0, 5), 0);
+    }
+    for (const item of this.inscripciones()) {
+      const clave = item.horario?.slice(0, 5) ?? 'SIN_HORARIO';
+      conteos.set(clave, (conteos.get(clave) ?? 0) + 1);
+    }
+    return [...conteos.entries()]
+      .sort(([a], [b]) => (a === 'SIN_HORARIO' ? 1 : b === 'SIN_HORARIO' ? -1 : a.localeCompare(b)))
+      .map(([clave, total]) => ({
+        clave,
+        etiqueta: clave === 'SIN_HORARIO' ? 'Sin horario' : clave,
+        total,
+      }));
+  });
   readonly gruposHorario = computed(() => {
     const grupos = new Map<string, BautismoInscripcion[]>();
     const ordenadas = [...this.inscripcionesFiltradas()].sort((a, b) =>

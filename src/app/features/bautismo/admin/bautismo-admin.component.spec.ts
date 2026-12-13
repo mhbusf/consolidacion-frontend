@@ -116,6 +116,34 @@ describe('BautismoAdminComponent', () => {
       .toEqual(['Ana Pérez', 'Beatriz Díaz']);
     expect(component.gruposHorario()[1].inscripciones.map(item => item.nombreCompleto))
       .toEqual(['Carlos Soto']);
+    expect(component.resumenHorariosJornada()).toEqual([
+      { clave: '11:00', etiqueta: '11:00', total: 2 },
+      { clave: '19:00', etiqueta: '19:00', total: 1 },
+      { clave: 'SIN_HORARIO', etiqueta: 'Sin horario', total: 1 },
+    ]);
+  });
+
+  it('muestra los totales generales de cada horario sobre la lista', () => {
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.jornadas.set([jornada(1)]);
+    component.jornadaSeleccionadaId.set(1);
+    component.inscripciones.set([
+      { ...inscripcion(1, 1), horario: '11:00:00' },
+      { ...inscripcion(2, 1), horario: '11:00:00' },
+      { ...inscripcion(3, 1), horario: '19:00:00' },
+    ]);
+    fixture.detectChanges();
+
+    const resumen = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.schedule-total'));
+    expect(resumen.map(item => ({
+      horario: item.querySelector('strong')?.textContent,
+      total: item.querySelector('b')?.textContent,
+      unidad: item.querySelector('small')?.textContent,
+    }))).toEqual([
+      { horario: '11:00', total: '2', unidad: 'personas' },
+      { horario: '19:00', total: '1', unidad: 'persona' },
+    ]);
   });
 
   it('registra directamente quién se bautizó realmente', () => {
