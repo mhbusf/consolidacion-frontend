@@ -37,6 +37,13 @@ export class BautismoService {
     return this.http.get<BautismoInscripcion[]>(`${this.api}/jornadas/${jornadaId}/inscripciones`);
   }
 
+  exportarDiplomas(jornadaId: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.api}/jornadas/${jornadaId}/diplomas/xlsx`, {
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
   actualizarResultado(id: number, resultado: BautismoResultado): Observable<BautismoInscripcion> {
     return this.http.put<BautismoInscripcion>(`${this.api}/inscripciones/${id}/resultado`, { resultado });
   }

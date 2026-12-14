@@ -1,3 +1,4 @@
+import { HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
@@ -13,11 +14,12 @@ describe('BautismoAdminComponent', () => {
   beforeEach(async () => {
     service = jasmine.createSpyObj<BautismoService>('BautismoService', [
       'jornadas', 'redes', 'inscripciones', 'crearJornada', 'cerrarJornada',
-      'crearRed', 'actualizarEstadoRed', 'actualizarResultado',
+      'crearRed', 'actualizarEstadoRed', 'actualizarResultado', 'exportarDiplomas',
     ]);
     service.jornadas.and.returnValue(of([]));
     service.redes.and.returnValue(of([]));
     service.inscripciones.and.returnValue(of([]));
+    service.exportarDiplomas.and.returnValue(of(new HttpResponse({ body: new Blob() })));
 
     await TestBed.configureTestingModule({
       imports: [BautismoAdminComponent],
@@ -188,6 +190,24 @@ describe('BautismoAdminComponent', () => {
     bautizadoButton = fixture.nativeElement.querySelector('.table-wrap .result-actions .yes');
     expect(service.actualizarResultado).toHaveBeenCalledWith(1, 'BAUTIZADO');
     expect(bautizadoButton.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ofrece el Excel de diplomas solo para una jornada cerrada con bautizados', () => {
+    const descarga = new Subject<HttpResponse<Blob>>();
+    const bautizada = inscripcion(1, 1, 3, 'Pastor José Ferrada', 'BAUTIZADO');
+    service.jornadas.and.returnValue(of([{ ...jornada(1), estado: 'CERRADO' }]));
+    service.inscripciones.and.returnValue(of([bautizada]));
+    service.exportarDiplomas.and.returnValue(descarga);
+
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.diploma-button');
+    expect(button.textContent).toContain('Descargar diplomas (1)');
+    button.click();
+    expect(service.exportarDiplomas).toHaveBeenCalledOnceWith(1);
+    expect(fixture.componentInstance.exportandoDiplomas()).toBeTrue();
+    descarga.complete();
+    expect(fixture.componentInstance.exportandoDiplomas()).toBeFalse();
   });
 
   function inscripcion(

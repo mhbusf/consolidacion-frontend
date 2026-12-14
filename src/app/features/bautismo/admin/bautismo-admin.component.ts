@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -29,6 +29,7 @@ export class BautismoAdminComponent implements OnInit {
   private readonly service = inject(BautismoService);
   private readonly errorMapper = inject(HttpErrorMapperService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   private loadSequence = 0;
 
   readonly jornadaForm = this.fb.nonNullable.group({
@@ -52,6 +53,7 @@ export class BautismoAdminComponent implements OnInit {
   readonly creandoJornada = signal(false);
   readonly creandoRed = signal(false);
   readonly cerrando = signal(false);
+  readonly exportandoDiplomas = signal(false);
   readonly resultadosEnCurso = signal<ReadonlySet<number>>(new Set());
   readonly redesEnCurso = signal<ReadonlySet<number>>(new Set());
   readonly mensaje = signal('');
@@ -208,6 +210,38 @@ export class BautismoAdminComponent implements OnInit {
     });
   }
 
+  exportarDiplomas(): void {
+    const jornada = this.jornadaSeleccionada();
+    if (!jornada || jornada.estado !== 'CERRADO' || this.exportandoDiplomas()) return;
+    this.exportandoDiplomas.set(true);
+    this.limpiarMensajes();
+    this.service.exportarDiplomas(jornada.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.exportandoDiplomas.set(false)),
+    ).subscribe({
+      next: response => {
+        if (!response.body || response.body.size === 0) {
+          this.error.set('El archivo de diplomas llegó vacío.');
+          return;
+        }
+        const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(
+          response.headers.get('Content-Disposition') ?? '');
+        let nombre = `diplomas_bautismo_jornada_${jornada.id}.xlsx`;
+        if (encoded?.[1]) {
+          try {
+            nombre = decodeURIComponent(encoded[1]);
+          } catch {
+            // Conserva el nombre local seguro.
+          }
+        }
+        this.descargar(response.body, nombre);
+      },
+      error: error => this.error.set(this.errorMapper.message(error, {
+        fallback: 'No fue posible generar el Excel de diplomas.',
+      })),
+    });
+  }
+
   crearRed(): void {
     if (this.redForm.invalid || this.creandoRed()) {
       this.redForm.markAllAsTouched();
@@ -325,6 +359,26 @@ export class BautismoAdminComponent implements OnInit {
     const next = new Set(ids);
     next.delete(id);
     return next;
+  }
+
+  private descargar(blob: Blob, nombre: string): void {
+    const urlApi = this.document.defaultView?.URL;
+    if (!urlApi) {
+      this.error.set('El navegador no permitió descargar el Excel de diplomas.');
+      return;
+    }
+    const url = urlApi.createObjectURL(blob);
+    const anchor = this.document.createElement('a');
+    anchor.href = url;
+    anchor.download = nombre;
+    anchor.hidden = true;
+    this.document.body.appendChild(anchor);
+    try {
+      anchor.click();
+    } finally {
+      anchor.remove();
+      urlApi.revokeObjectURL(url);
+    }
   }
 
   private limpiarMensajes(): void {

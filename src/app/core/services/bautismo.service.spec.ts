@@ -41,6 +41,12 @@ describe('BautismoService', () => {
     expect(request.request.method).toBe('GET');
     request.flush([]);
 
+    service.exportarDiplomas(4).subscribe();
+    request = http.expectOne(`${api}/jornadas/4/diplomas/xlsx`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob());
+
     service.actualizarResultado(8, 'BAUTIZADO').subscribe();
     request = http.expectOne(`${api}/inscripciones/8/resultado`);
     expect(request.request.method).toBe('PUT');
