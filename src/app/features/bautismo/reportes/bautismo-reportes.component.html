@@ -13,6 +13,26 @@
 
   @if (errorExportacion()) { <div class="alert" role="alert">{{ errorExportacion() }}</div> }
 
+  <section class="pdf-export" aria-labelledby="pdf-title">
+    <div>
+      <span class="filter-kicker">Informe visual</span>
+      <h2 id="pdf-title">Jornada y consolidado anual</h2>
+      <p>Dos páginas con indicadores y gráficos por resultado, horario y red.</p>
+    </div>
+    <label>Jornada cerrada
+      <select [value]="jornadaPdfId() ?? ''" (change)="seleccionarJornadaPdf($event)">
+        @if (!jornadasCerradas().length) { <option value="">No hay jornadas cerradas</option> }
+        @for (jornada of jornadasCerradas(); track jornada.id) {
+          <option [value]="jornada.id">{{ jornada.nombre }} · {{ jornada.fecha ?? jornada.anio }}</option>
+        }
+      </select>
+    </label>
+    <button class="pdf-button" type="button" (click)="exportarPdf()"
+      [disabled]="exportandoPdf() || jornadaPdfId() === null" [attr.aria-busy]="exportandoPdf()">
+      {{ exportandoPdf() ? 'Generando PDF...' : 'Descargar PDF gráfico' }}
+    </button>
+  </section>
+
   @if (cargando()) {
     <div class="state" aria-live="polite">Preparando el reporte...</div>
   } @else if (error()) {

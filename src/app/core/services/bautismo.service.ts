@@ -82,6 +82,13 @@ export class BautismoService {
     });
   }
 
+  exportarReportePdf(jornadaId: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.api}/reportes/jornadas/${jornadaId}/pdf`, {
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
   jornadaPublica(token: string): Observable<BautismoJornadaPublica> {
     return this.http.get<BautismoJornadaPublica>(`${this.publicApi}/${encodeURIComponent(token)}`);
   }

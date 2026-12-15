@@ -7,6 +7,7 @@ import {
   BautismoReporteRed,
   BautismoReporteServidor,
   BautismoReporteTotales,
+  BautismoJornada,
 } from '../../../core/models/bautismo.model';
 import { BautismoService } from '../../../core/services/bautismo.service';
 import { HttpErrorMapperService } from '../../../core/services/http-error-mapper.service';
@@ -41,14 +42,18 @@ export class BautismoReportesComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
 
   readonly reporte = signal<BautismoReporte | null>(null);
+  readonly jornadas = signal<BautismoJornada[]>([]);
+  readonly jornadaPdfId = signal<number | null>(null);
   readonly anioSeleccionado = signal<number | null>(null);
   readonly redSeleccionadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly exportando = signal(false);
+  readonly exportandoPdf = signal(false);
   readonly error = signal('');
   readonly errorExportacion = signal('');
 
   readonly anios = computed(() => this.reporte()?.anios ?? []);
+  readonly jornadasCerradas = computed(() => this.jornadas().filter(jornada => jornada.estado === 'CERRADO'));
   readonly redes = computed(() => {
     const redes = new Map<number, string>();
     for (const anio of this.anios()) {
@@ -140,6 +145,7 @@ export class BautismoReportesComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarReporte();
+    this.cargarJornadas();
   }
 
   seleccionarAnio(event: Event): void {
@@ -150,6 +156,11 @@ export class BautismoReportesComponent implements OnInit {
   seleccionarRed(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.redSeleccionadaId.set(value ? Number(value) : null);
+  }
+
+  seleccionarJornadaPdf(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.jornadaPdfId.set(value ? Number(value) : null);
   }
 
   cargarReporte(): void {
@@ -164,6 +175,19 @@ export class BautismoReportesComponent implements OnInit {
         this.reporte.set(null);
         this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar los reportes de Bautismos.' }));
       },
+    });
+  }
+
+  cargarJornadas(): void {
+    this.service.jornadas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: jornadas => {
+        this.jornadas.set(jornadas);
+        const cerradas = jornadas.filter(jornada => jornada.estado === 'CERRADO');
+        this.jornadaPdfId.set(cerradas[0]?.id ?? null);
+      },
+      error: error => this.errorExportacion.set(this.errorMapper.message(error, {
+        fallback: 'No fue posible cargar las jornadas disponibles para el PDF.',
+      })),
     });
   }
 
@@ -182,11 +206,40 @@ export class BautismoReportesComponent implements OnInit {
           this.errorExportacion.set('El archivo Excel llegó vacío.');
           return;
         }
-        const nombre = this.nombreArchivo(respuesta.headers.get('Content-Disposition'));
+        const nombre = this.nombreArchivo(
+          respuesta.headers.get('Content-Disposition'),
+          `reporte_bautismos_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        );
         this.descargar(respuesta.body, nombre);
       },
       error: error => this.errorExportacion.set(this.errorMapper.message(error, {
         fallback: 'No fue posible generar el archivo Excel.',
+      })),
+    });
+  }
+
+  exportarPdf(): void {
+    const jornadaId = this.jornadaPdfId();
+    if (this.exportandoPdf() || jornadaId === null) return;
+    this.exportandoPdf.set(true);
+    this.errorExportacion.set('');
+    this.service.exportarReportePdf(jornadaId).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.exportandoPdf.set(false)),
+    ).subscribe({
+      next: respuesta => {
+        if (!respuesta.body || respuesta.body.size === 0) {
+          this.errorExportacion.set('El archivo PDF llegó vacío.');
+          return;
+        }
+        const nombre = this.nombreArchivo(
+          respuesta.headers.get('Content-Disposition'),
+          `reporte_bautismo_jornada_${jornadaId}.pdf`,
+        );
+        this.descargar(respuesta.body, nombre);
+      },
+      error: error => this.errorExportacion.set(this.errorMapper.message(error, {
+        fallback: 'No fue posible generar el reporte PDF.',
       })),
     });
   }
@@ -210,7 +263,7 @@ export class BautismoReportesComponent implements OnInit {
     };
   }
 
-  private nombreArchivo(contentDisposition: string | null): string {
+  private nombreArchivo(contentDisposition: string | null, fallback: string): string {
     const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(contentDisposition ?? '');
     if (encoded?.[1]) {
       try {
@@ -219,13 +272,13 @@ export class BautismoReportesComponent implements OnInit {
         // Usa el nombre seguro local si la cabecera no es válida.
       }
     }
-    return `reporte_bautismos_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    return fallback;
   }
 
   private descargar(blob: Blob, nombre: string): void {
     const urlApi = this.document.defaultView?.URL;
     if (!urlApi) {
-      this.errorExportacion.set('El navegador no permitió descargar el archivo Excel.');
+      this.errorExportacion.set('El navegador no permitió descargar el archivo.');
       return;
     }
     const url = urlApi.createObjectURL(blob);

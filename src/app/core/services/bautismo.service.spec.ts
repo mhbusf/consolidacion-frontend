@@ -93,6 +93,12 @@ describe('BautismoService', () => {
     request = http.expectOne(candidate => candidate.url === `${api}/reportes/xlsx`);
     expect(request.request.params.keys()).toEqual([]);
     request.flush(new Blob());
+
+    service.exportarReportePdf(4).subscribe();
+    request = http.expectOne(`${api}/reportes/jornadas/4/pdf`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob());
   });
 
   it('codifica el token y mantiene mínimo el contrato público', () => {

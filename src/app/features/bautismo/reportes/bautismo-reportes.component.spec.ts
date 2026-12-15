@@ -11,9 +11,16 @@ describe('BautismoReportesComponent', () => {
   let service: jasmine.SpyObj<BautismoService>;
 
   beforeEach(async () => {
-    service = jasmine.createSpyObj<BautismoService>('BautismoService', ['reporte', 'exportarReporte']);
+    service = jasmine.createSpyObj<BautismoService>('BautismoService', [
+      'reporte', 'jornadas', 'exportarReporte', 'exportarReportePdf',
+    ]);
     service.reporte.and.returnValue(of(reporte));
+    service.jornadas.and.returnValue(of([{
+      id: 4, nombre: 'Bautismos diciembre', fecha: '2026-12-13', anio: 2026,
+      estado: 'CERRADO', historica: false, publicToken: null, horarios: [],
+    }]));
     service.exportarReporte.and.returnValue(of(new HttpResponse({ body: new Blob() })));
+    service.exportarReportePdf.and.returnValue(of(new HttpResponse({ body: new Blob(['pdf']) })));
 
     await TestBed.configureTestingModule({
       imports: [BautismoReportesComponent],
@@ -61,6 +68,16 @@ describe('BautismoReportesComponent', () => {
     fixture.componentInstance.exportarExcel();
 
     expect(fixture.componentInstance.errorExportacion()).toBe('El archivo Excel llegó vacío.');
+  });
+
+  it('selecciona la última jornada cerrada y exporta su PDF', () => {
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.jornadaPdfId()).toBe(4);
+    fixture.componentInstance.exportarPdf();
+
+    expect(service.exportarReportePdf).toHaveBeenCalledOnceWith(4);
+    expect(fixture.nativeElement.textContent).toContain('Descargar PDF gráfico');
   });
 
   const reporte: BautismoReporte = {
