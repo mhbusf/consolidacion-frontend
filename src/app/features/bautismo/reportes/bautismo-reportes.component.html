@@ -19,16 +19,14 @@
       <h2 id="pdf-title">Jornada y consolidado anual</h2>
       <p>Primera hoja: proceso cerrado seleccionado. Segunda hoja: acumulado de ese año.</p>
     </div>
-    <label>Jornada cerrada
-      <select [value]="jornadaPdfId() ?? ''" (change)="seleccionarJornadaPdf($event)">
-        @if (!jornadasCerradas().length) { <option value="">No hay jornadas cerradas</option> }
-        @for (jornada of jornadasCerradas(); track jornada.id) {
-          <option [value]="jornada.id">{{ jornada.nombre }} · {{ jornada.fecha ?? jornada.anio }}</option>
-        }
-      </select>
-    </label>
+    <div class="latest-process">
+      <span>Último proceso cerrado</span>
+      @if (ultimoProcesoCerrado(); as jornada) {
+        <strong>{{ jornada.nombre }}</strong><small>{{ jornada.fecha }}</small>
+      } @else { <strong>No hay procesos cerrados</strong> }
+    </div>
     <button class="pdf-button" type="button" (click)="exportarPdf()"
-      [disabled]="exportandoPdf() || jornadaPdfId() === null" [attr.aria-busy]="exportandoPdf()">
+      [disabled]="exportandoPdf() || !ultimoProcesoCerrado()" [attr.aria-busy]="exportandoPdf()">
       {{ exportandoPdf() ? 'Generando PDF...' : 'Descargar PDF gráfico' }}
     </button>
   </section>

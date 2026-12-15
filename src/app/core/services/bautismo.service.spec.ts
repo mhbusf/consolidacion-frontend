@@ -94,8 +94,8 @@ describe('BautismoService', () => {
     expect(request.request.params.keys()).toEqual([]);
     request.flush(new Blob());
 
-    service.exportarReportePdf(4).subscribe();
-    request = http.expectOne(`${api}/reportes/jornadas/4/pdf`);
+    service.exportarReportePdf().subscribe();
+    request = http.expectOne(`${api}/reportes/ultimo-proceso/pdf`);
     expect(request.request.method).toBe('GET');
     expect(request.request.responseType).toBe('blob');
     request.flush(new Blob());

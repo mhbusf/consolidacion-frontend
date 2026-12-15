@@ -15,10 +15,16 @@ describe('BautismoReportesComponent', () => {
       'reporte', 'jornadas', 'exportarReporte', 'exportarReportePdf',
     ]);
     service.reporte.and.returnValue(of(reporte));
-    service.jornadas.and.returnValue(of([{
-      id: 4, nombre: 'Bautismos diciembre', fecha: '2026-12-13', anio: 2026,
-      estado: 'CERRADO', historica: false, publicToken: null, horarios: [],
-    }]));
+    service.jornadas.and.returnValue(of([
+      {
+        id: 5, nombre: 'Histórico 2026', fecha: null, anio: 2026,
+        estado: 'CERRADO', historica: true, publicToken: null, horarios: [],
+      },
+      {
+        id: 4, nombre: 'Bautismos diciembre', fecha: '2026-12-13', anio: 2026,
+        estado: 'CERRADO', historica: false, publicToken: null, horarios: [],
+      },
+    ]));
     service.exportarReporte.and.returnValue(of(new HttpResponse({ body: new Blob() })));
     service.exportarReportePdf.and.returnValue(of(new HttpResponse({ body: new Blob(['pdf']) })));
 
@@ -73,10 +79,10 @@ describe('BautismoReportesComponent', () => {
   it('selecciona la última jornada cerrada y exporta su PDF', () => {
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.jornadaPdfId()).toBe(4);
+    expect(fixture.componentInstance.ultimoProcesoCerrado()?.id).toBe(4);
     fixture.componentInstance.exportarPdf();
 
-    expect(service.exportarReportePdf).toHaveBeenCalledOnceWith(4);
+    expect(service.exportarReportePdf).toHaveBeenCalledOnceWith();
     expect(fixture.nativeElement.textContent).toContain('Descargar PDF gráfico');
   });
 

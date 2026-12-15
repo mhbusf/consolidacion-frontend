@@ -43,7 +43,6 @@ export class BautismoReportesComponent implements OnInit {
 
   readonly reporte = signal<BautismoReporte | null>(null);
   readonly jornadas = signal<BautismoJornada[]>([]);
-  readonly jornadaPdfId = signal<number | null>(null);
   readonly anioSeleccionado = signal<number | null>(null);
   readonly redSeleccionadaId = signal<number | null>(null);
   readonly cargando = signal(true);
@@ -53,7 +52,9 @@ export class BautismoReportesComponent implements OnInit {
   readonly errorExportacion = signal('');
 
   readonly anios = computed(() => this.reporte()?.anios ?? []);
-  readonly jornadasCerradas = computed(() => this.jornadas().filter(jornada => jornada.estado === 'CERRADO'));
+  readonly ultimoProcesoCerrado = computed(() => this.jornadas()
+    .filter(jornada => jornada.estado === 'CERRADO' && !jornada.historica)
+    .sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? '') || b.id - a.id)[0] ?? null);
   readonly redes = computed(() => {
     const redes = new Map<number, string>();
     for (const anio of this.anios()) {
@@ -158,11 +159,6 @@ export class BautismoReportesComponent implements OnInit {
     this.redSeleccionadaId.set(value ? Number(value) : null);
   }
 
-  seleccionarJornadaPdf(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.jornadaPdfId.set(value ? Number(value) : null);
-  }
-
   cargarReporte(): void {
     this.cargando.set(true);
     this.error.set('');
@@ -182,8 +178,6 @@ export class BautismoReportesComponent implements OnInit {
     this.service.jornadas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: jornadas => {
         this.jornadas.set(jornadas);
-        const cerradas = jornadas.filter(jornada => jornada.estado === 'CERRADO');
-        this.jornadaPdfId.set(cerradas[0]?.id ?? null);
       },
       error: error => this.errorExportacion.set(this.errorMapper.message(error, {
         fallback: 'No fue posible cargar las jornadas disponibles para el PDF.',
@@ -219,11 +213,10 @@ export class BautismoReportesComponent implements OnInit {
   }
 
   exportarPdf(): void {
-    const jornadaId = this.jornadaPdfId();
-    if (this.exportandoPdf() || jornadaId === null) return;
+    if (this.exportandoPdf() || !this.ultimoProcesoCerrado()) return;
     this.exportandoPdf.set(true);
     this.errorExportacion.set('');
-    this.service.exportarReportePdf(jornadaId).pipe(
+    this.service.exportarReportePdf().pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.exportandoPdf.set(false)),
     ).subscribe({
@@ -234,7 +227,7 @@ export class BautismoReportesComponent implements OnInit {
         }
         const nombre = this.nombreArchivo(
           respuesta.headers.get('Content-Disposition'),
-          `reporte_bautismo_jornada_${jornadaId}.pdf`,
+          'reporte_ultimo_bautismo.pdf',
         );
         this.descargar(respuesta.body, nombre);
       },

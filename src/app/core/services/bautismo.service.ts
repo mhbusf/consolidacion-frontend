@@ -82,8 +82,8 @@ export class BautismoService {
     });
   }
 
-  exportarReportePdf(jornadaId: number): Observable<HttpResponse<Blob>> {
-    return this.http.get(`${this.api}/reportes/jornadas/${jornadaId}/pdf`, {
+  exportarReportePdf(): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.api}/reportes/ultimo-proceso/pdf`, {
       observe: 'response',
       responseType: 'blob',
     });
