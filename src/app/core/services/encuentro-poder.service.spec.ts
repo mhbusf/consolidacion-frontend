@@ -36,6 +36,16 @@ describe('EncuentroPoderService', () => {
     });
   });
 
+  it('descarga el PDF ejecutivo de una temporada', () => {
+    service.exportarReporteTemporadaPdf(2026).subscribe();
+
+    const request = http.expectOne(candidate => candidate.url === `${api}/reportes/temporada/pdf`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('anio')).toBe('2026');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['pdf']));
+  });
+
   it('actualiza datos globales y del ciclo usando la inscripción', () => {
     const body = {
       nombreCompleto: 'Ana Corregida',

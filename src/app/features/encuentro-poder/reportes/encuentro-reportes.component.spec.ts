@@ -1,3 +1,4 @@
+import { HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { EncuentroCumplimientoFeedback } from '../../../core/models/encuentro-mentoria.model';
@@ -137,7 +138,7 @@ describe('EncuentroReportesComponent', () => {
   beforeEach(async () => {
     service = jasmine.createSpyObj<EncuentroPoderService>('EncuentroPoderService', [
       'ciclos', 'dashboard', 'resumenGeneral', 'exportarReporte',
-      'reintegrar',
+      'exportarReporteTemporadaPdf', 'reintegrar',
     ]);
     service.resumenGeneral.and.returnValue(of({
       ciclos: 2,
@@ -153,6 +154,7 @@ describe('EncuentroReportesComponent', () => {
     service.ciclos.and.returnValue(of([{ ...ciclo, clases: [] }]));
     service.dashboard.and.returnValue(of(dashboard()));
     service.exportarReporte.and.returnValue(of(new Blob()));
+    service.exportarReporteTemporadaPdf.and.returnValue(of(new HttpResponse({ body: new Blob(['pdf']) })));
     service.reintegrar.and.returnValue(of(dashboard().historialNoContinuaron[0]));
     mentoriaService = jasmine.createSpyObj<EncuentroMentoriaService>('EncuentroMentoriaService', [
       'cumplimientoFeedback',
@@ -280,6 +282,15 @@ describe('EncuentroReportesComponent', () => {
 
     expect(service.exportarReporte).toHaveBeenCalledOnceWith(7, 'ASISTENCIA');
     expect(component.exportando()).toBe('ASISTENCIA');
+  });
+
+  it('selecciona la temporada más reciente y descarga su PDF ejecutivo', () => {
+    expect(component.temporadaSeleccionada()).toBe(2026);
+
+    component.exportarTemporadaPdf();
+
+    expect(service.exportarReporteTemporadaPdf).toHaveBeenCalledOnceWith(2026);
+    expect(fixture.nativeElement.textContent).toContain('Descargar PDF ejecutivo');
   });
 
   it('permite reintentar cuando falla la carga inicial de ciclos', () => {

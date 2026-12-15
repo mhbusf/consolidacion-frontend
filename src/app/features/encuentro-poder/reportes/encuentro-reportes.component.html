@@ -16,7 +16,19 @@
           <p>{{ resumen.ciclos }} ciclo{{ resumen.ciclos === 1 ? '' : 's' }} cerrado{{ resumen.ciclos === 1 ? '' : 's' }} · {{ resumen.personas }} personas únicas</p>
         }
       </div>
+      <div class="cycle-control season-export">
+        <label for="temporada">Temporada</label>
+        <select id="temporada" [value]="temporadaSeleccionada() ?? ''" (change)="seleccionarTemporada($event)"
+          [disabled]="cargandoResumen() || !temporadas().length">
+          @for (anio of temporadas(); track anio) { <option [value]="anio">{{ anio }}</option> }
+        </select>
+        <button type="button" (click)="exportarTemporadaPdf()"
+          [disabled]="exportandoPdf() || temporadaSeleccionada() === null" [attr.aria-busy]="exportandoPdf()">
+          {{ exportandoPdf() ? 'Generando PDF...' : 'Descargar PDF ejecutivo' }}
+        </button>
+      </div>
     </div>
+    @if (errorPdf()) { <div class="alert pdf-alert" role="alert">{{ errorPdf() }}</div> }
     @if (cargandoResumen()) {
       <div class="loading general-loading" aria-live="polite">Calculando resultados generales...</div>
     } @else if (errorResumen()) {

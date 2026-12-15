@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable, catchError, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -42,6 +42,7 @@ export class EncuentroPoderService {
   autoAsistencia(token: string, request: { nombreCompleto: string; telefono: string }): Observable<EncuentroAsistencia> { return this.http.post<EncuentroAsistencia>(`${this.publicApi}/asistencia/${token}`, request); }
   exportar(cicloId: number): Observable<Blob> { return this.http.get(`${this.api}/ciclos/${cicloId}/exportar`, { responseType: 'blob' }); }
   exportarReporte(cicloId: number, tipo: EncuentroTipoReporte): Observable<Blob> { return this.http.get(`${this.api}/ciclos/${cicloId}/reportes/${tipo}`, { responseType: 'blob' }); }
+  exportarReporteTemporadaPdf(anio: number): Observable<HttpResponse<Blob>> { return this.http.get(`${this.api}/reportes/temporada/pdf`, { params: { anio }, observe: 'response', responseType: 'blob' }); }
   importar(cicloId: number, archivo: File): Observable<EncuentroImportacion> { const body = new FormData(); body.append('archivo', archivo); return this.http.post<EncuentroImportacion>(`${this.api}/ciclos/${cicloId}/importar`, body); }
   previewContinuidad(cicloId: number): Observable<EncuentroContinuidadPreview> { return this.http.get<EncuentroContinuidadPreview>(`${this.api}/ciclos/${cicloId}/continuidad-clase-1/preview`); }
   confirmarContinuidad(cicloId: number, previewToken: string): Observable<EncuentroContinuidadResultado> { return this.http.post<EncuentroContinuidadResultado>(`${this.api}/ciclos/${cicloId}/continuidad-clase-1/confirmar`, { previewToken }); }

@@ -50,18 +50,25 @@ export class EncuentroReportesComponent {
   readonly cicloSeleccionado = signal<number | null>(null);
   readonly dashboard = signal<EncuentroDashboard | null>(null);
   readonly resumenGeneral = signal<EncuentroResumenGeneral | null>(null);
+  readonly temporadaSeleccionada = signal<number | null>(null);
   readonly cumplimientoFeedback = signal<EncuentroCumplimientoFeedback | null>(null);
   readonly cargandoCiclos = signal(true);
   readonly cargando = signal(false);
   readonly cargandoResumen = signal(true);
   readonly cargandoCumplimiento = signal(false);
   readonly exportando = signal<EncuentroTipoReporte | null>(null);
+  readonly exportandoPdf = signal(false);
   readonly error = signal('');
   readonly errorResumen = signal('');
   readonly accionError = signal<'CICLOS' | 'DASHBOARD' | null>(null);
   readonly reintegrando = signal<number | null>(null);
   readonly mensaje = signal('');
   readonly errorCumplimiento = signal('');
+  readonly errorPdf = signal('');
+
+  readonly temporadas = computed(() => [...new Set(
+    (this.resumenGeneral()?.ciclosCerrados ?? []).map(ciclo => Number(ciclo.fechaInicio.slice(0, 4))),
+  )].sort((a, b) => b - a));
 
   readonly clasesObligatorias = computed(() => {
     const data = this.dashboard();
@@ -160,6 +167,11 @@ export class EncuentroReportesComponent {
     this.cargarCumplimientoFeedback(cicloId);
   }
 
+  seleccionarTemporada(event: Event): void {
+    const anio = Number((event.target as HTMLSelectElement).value);
+    this.temporadaSeleccionada.set(Number.isInteger(anio) && anio > 0 ? anio : null);
+  }
+
   recargar(): void {
     if (this.accionError() === 'CICLOS') {
       this.cargarCiclos();
@@ -191,6 +203,28 @@ export class EncuentroReportesComponent {
         if (sequence !== this.exportSequence) return;
         this.error.set(this.mensajeError(error, 'No fue posible generar el reporte Excel.'));
       },
+    });
+  }
+
+  exportarTemporadaPdf(): void {
+    const anio = this.temporadaSeleccionada();
+    if (!anio || this.exportandoPdf()) return;
+    this.exportandoPdf.set(true);
+    this.errorPdf.set('');
+    this.service.exportarReporteTemporadaPdf(anio).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.exportandoPdf.set(false)),
+    ).subscribe({
+      next: response => {
+        if (!response.body || response.body.size === 0) {
+          this.errorPdf.set('El archivo PDF llegó vacío.');
+          return;
+        }
+        this.descargar(response.body, this.nombreArchivoPdf(
+          response.headers.get('Content-Disposition'), anio));
+      },
+      error: error => this.errorPdf.set(this.mensajeError(error,
+        'No fue posible generar el informe PDF de la temporada.')),
     });
   }
 
@@ -287,7 +321,14 @@ export class EncuentroReportesComponent {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.cargandoResumen.set(false)),
     ).subscribe({
-      next: resumen => this.resumenGeneral.set(resumen),
+      next: resumen => {
+        this.resumenGeneral.set(resumen);
+        const temporadas = [...new Set(resumen.ciclosCerrados
+          .map(ciclo => Number(ciclo.fechaInicio.slice(0, 4))))].sort((a, b) => b - a);
+        if (!temporadas.includes(this.temporadaSeleccionada() ?? 0)) {
+          this.temporadaSeleccionada.set(temporadas[0] ?? null);
+        }
+      },
       error: error => {
         this.resumenGeneral.set(null);
         this.errorResumen.set(this.mensajeError(error, 'No fue posible cargar el resumen general.'));
@@ -363,6 +404,18 @@ export class EncuentroReportesComponent {
     const cicloNombre = ciclo.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
     return `encuentro_poder_${cicloNombre || ciclo.id}_${tipo.toLowerCase()}.xlsx`;
+  }
+
+  private nombreArchivoPdf(contentDisposition: string | null, anio: number): string {
+    const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(contentDisposition ?? '');
+    if (encoded?.[1]) {
+      try {
+        return decodeURIComponent(encoded[1]);
+      } catch {
+        // Usa el nombre local si la cabecera no es válida.
+      }
+    }
+    return `encuentro_poder_temporada_${anio}.pdf`;
   }
 
   private mensajeError(error: unknown, fallback: string): string {
