@@ -54,6 +54,7 @@ export class BautismoAdminComponent implements OnInit {
   readonly creandoRed = signal(false);
   readonly cerrando = signal(false);
   readonly exportandoDiplomas = signal(false);
+  readonly exportandoBautizados = signal(false);
   readonly resultadosEnCurso = signal<ReadonlySet<number>>(new Set());
   readonly redesEnCurso = signal<ReadonlySet<number>>(new Set());
   readonly mensaje = signal('');
@@ -242,6 +243,38 @@ export class BautismoAdminComponent implements OnInit {
     });
   }
 
+  exportarBautizados(): void {
+    const jornada = this.jornadaSeleccionada();
+    if (!jornada || this.metricasJornada().bautizados === 0 || this.exportandoBautizados()) return;
+    this.exportandoBautizados.set(true);
+    this.limpiarMensajes();
+    this.service.exportarBautizadosPorProceso(jornada.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.exportandoBautizados.set(false)),
+    ).subscribe({
+      next: response => {
+        if (!response.body || response.body.size === 0) {
+          this.error.set('El listado de bautizados llegó vacío.');
+          return;
+        }
+        const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(
+          response.headers.get('Content-Disposition') ?? '');
+        let nombre = `bautizados_proceso_${jornada.id}.xlsx`;
+        if (encoded?.[1]) {
+          try {
+            nombre = decodeURIComponent(encoded[1]);
+          } catch {
+            // Conserva el nombre local seguro.
+          }
+        }
+        this.descargar(response.body, nombre);
+      },
+      error: error => this.error.set(this.errorMapper.message(error, {
+        fallback: 'No fue posible generar el listado de bautizados.',
+      })),
+    });
+  }
+
   crearRed(): void {
     if (this.redForm.invalid || this.creandoRed()) {
       this.redForm.markAllAsTouched();
@@ -364,7 +397,7 @@ export class BautismoAdminComponent implements OnInit {
   private descargar(blob: Blob, nombre: string): void {
     const urlApi = this.document.defaultView?.URL;
     if (!urlApi) {
-      this.error.set('El navegador no permitió descargar el Excel de diplomas.');
+      this.error.set('El navegador no permitió descargar el archivo Excel.');
       return;
     }
     const url = urlApi.createObjectURL(blob);

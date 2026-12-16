@@ -15,11 +15,13 @@ describe('BautismoAdminComponent', () => {
     service = jasmine.createSpyObj<BautismoService>('BautismoService', [
       'jornadas', 'redes', 'inscripciones', 'crearJornada', 'cerrarJornada',
       'crearRed', 'actualizarEstadoRed', 'actualizarResultado', 'exportarDiplomas',
+      'exportarBautizadosPorProceso',
     ]);
     service.jornadas.and.returnValue(of([]));
     service.redes.and.returnValue(of([]));
     service.inscripciones.and.returnValue(of([]));
     service.exportarDiplomas.and.returnValue(of(new HttpResponse({ body: new Blob() })));
+    service.exportarBautizadosPorProceso.and.returnValue(of(new HttpResponse({ body: new Blob() })));
 
     await TestBed.configureTestingModule({
       imports: [BautismoAdminComponent],
@@ -208,6 +210,24 @@ describe('BautismoAdminComponent', () => {
     expect(fixture.componentInstance.exportandoDiplomas()).toBeTrue();
     descarga.complete();
     expect(fixture.componentInstance.exportandoDiplomas()).toBeFalse();
+  });
+
+  it('exporta el listado completo de bautizados del proceso seleccionado', () => {
+    const descarga = new Subject<HttpResponse<Blob>>();
+    const bautizada = inscripcion(1, 7, 3, 'Pastor José Ferrada', 'BAUTIZADO');
+    service.jornadas.and.returnValue(of([jornada(7)]));
+    service.inscripciones.and.returnValue(of([bautizada]));
+    service.exportarBautizadosPorProceso.and.returnValue(descarga);
+
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.baptized-export-button');
+    expect(button.textContent).toContain('Descargar bautizados (1)');
+    button.click();
+    expect(service.exportarBautizadosPorProceso).toHaveBeenCalledOnceWith(7);
+    expect(fixture.componentInstance.exportandoBautizados()).toBeTrue();
+    descarga.complete();
+    expect(fixture.componentInstance.exportandoBautizados()).toBeFalse();
   });
 
   function inscripcion(

@@ -94,6 +94,20 @@ describe('BautismoService', () => {
     expect(request.request.params.keys()).toEqual([]);
     request.flush(new Blob());
 
+    service.exportarBautizadosPorProceso(4).subscribe();
+    request = http.expectOne(candidate => candidate.url === `${api}/reportes/bautizados/xlsx`);
+    expect(request.request.params.get('jornadaId')).toBe('4');
+    expect(request.request.params.has('anio')).toBeFalse();
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob());
+
+    service.exportarBautizadosPorAnio(2026).subscribe();
+    request = http.expectOne(candidate => candidate.url === `${api}/reportes/bautizados/xlsx`);
+    expect(request.request.params.get('anio')).toBe('2026');
+    expect(request.request.params.has('jornadaId')).toBeFalse();
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob());
+
     service.exportarReportePdf().subscribe();
     request = http.expectOne(`${api}/reportes/ultimo-proceso/pdf`);
     expect(request.request.method).toBe('GET');

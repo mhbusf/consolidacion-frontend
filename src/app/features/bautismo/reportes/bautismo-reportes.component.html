@@ -7,7 +7,7 @@
     </div>
     <button class="excel-button" type="button" (click)="exportarExcel()"
       [disabled]="exportando() || cargando() || !reporte()" [attr.aria-busy]="exportando()">
-      {{ exportando() ? 'Generando Excel...' : 'Descargar Excel' }}
+      {{ exportando() ? 'Generando Excel...' : 'Descargar resumen Excel' }}
     </button>
   </header>
 
@@ -37,7 +37,7 @@
     <div class="state error" role="alert"><span>{{ error() }}</span><button type="button" (click)="cargarReporte()">Reintentar</button></div>
   } @else if (reporte(); as data) {
     <section class="filters" aria-label="Filtros del reporte">
-      <div><span class="filter-kicker">Alcance del análisis</span><strong>Filtra la vista y el archivo Excel</strong></div>
+      <div><span class="filter-kicker">Alcance del análisis</span><strong>El resumen usa año y red; el listado anual incluye todas las redes</strong></div>
       <label>Año
         <select [value]="anioSeleccionado() ?? ''" (change)="seleccionarAnio($event)">
           <option value="">Todos los años</option>
@@ -50,6 +50,11 @@
           @for (red of redes(); track red.id) { <option [value]="red.id">{{ red.nombre }}</option> }
         </select>
       </label>
+      <button class="baptized-excel-button" type="button" (click)="exportarBautizadosAnio()"
+        [disabled]="exportandoBautizados() || anioSeleccionado() === null"
+        [attr.aria-busy]="exportandoBautizados()">
+        {{ exportandoBautizados() ? 'Generando listado...' : 'Descargar bautizados del año' }}
+      </button>
     </section>
 
     <section class="metrics" aria-label="Resumen general de Bautismos">

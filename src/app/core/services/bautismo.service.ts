@@ -82,6 +82,22 @@ export class BautismoService {
     });
   }
 
+  exportarBautizadosPorProceso(jornadaId: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.api}/reportes/bautizados/xlsx`, {
+      params: new HttpParams().set('jornadaId', jornadaId),
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
+  exportarBautizadosPorAnio(anio: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.api}/reportes/bautizados/xlsx`, {
+      params: new HttpParams().set('anio', anio),
+      observe: 'response',
+      responseType: 'blob',
+    });
+  }
+
   exportarReportePdf(): Observable<HttpResponse<Blob>> {
     return this.http.get(`${this.api}/reportes/ultimo-proceso/pdf`, {
       observe: 'response',

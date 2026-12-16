@@ -39,6 +39,7 @@
         <div class="journey-actions"><span class="state" [class.closed]="jornada.estado === 'CERRADO'">{{ jornada.estado }}</span>
           @if (jornada.publicToken) { <button class="button ghost" type="button" (click)="copiarEnlace()">{{ copiado() ? 'Enlace copiado' : 'Copiar enlace' }}</button> }
           @if (jornada.estado === 'ABIERTO') { <button class="button danger" type="button" [disabled]="cerrando()" (click)="cerrarJornada()">Cerrar jornada</button> }
+          <button class="button secondary baptized-export-button" type="button" [disabled]="exportandoBautizados() || metricasJornada().bautizados === 0" (click)="exportarBautizados()">{{ exportandoBautizados() ? 'Generando listado...' : 'Descargar bautizados (' + metricasJornada().bautizados + ')' }}</button>
           @if (jornada.estado === 'CERRADO') { <button class="button secondary diploma-button" type="button" [disabled]="exportandoDiplomas() || metricasJornada().bautizados === 0" (click)="exportarDiplomas()">{{ exportandoDiplomas() ? 'Generando Excel...' : 'Descargar diplomas (' + metricasJornada().bautizados + ')' }}</button> }
         </div>
         @if (urlPublica()) { <div class="public-link"><span>Formulario público</span><code>{{ urlPublica() }}</code></div> }

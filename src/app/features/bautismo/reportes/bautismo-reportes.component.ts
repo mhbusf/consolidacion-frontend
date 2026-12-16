@@ -47,6 +47,7 @@ export class BautismoReportesComponent implements OnInit {
   readonly redSeleccionadaId = signal<number | null>(null);
   readonly cargando = signal(true);
   readonly exportando = signal(false);
+  readonly exportandoBautizados = signal(false);
   readonly exportandoPdf = signal(false);
   readonly error = signal('');
   readonly errorExportacion = signal('');
@@ -208,6 +209,32 @@ export class BautismoReportesComponent implements OnInit {
       },
       error: error => this.errorExportacion.set(this.errorMapper.message(error, {
         fallback: 'No fue posible generar el archivo Excel.',
+      })),
+    });
+  }
+
+  exportarBautizadosAnio(): void {
+    const anio = this.anioSeleccionado();
+    if (anio === null || this.exportandoBautizados()) return;
+    this.exportandoBautizados.set(true);
+    this.errorExportacion.set('');
+    this.service.exportarBautizadosPorAnio(anio).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.exportandoBautizados.set(false)),
+    ).subscribe({
+      next: respuesta => {
+        if (!respuesta.body || respuesta.body.size === 0) {
+          this.errorExportacion.set('El listado de bautizados llegó vacío.');
+          return;
+        }
+        const nombre = this.nombreArchivo(
+          respuesta.headers.get('Content-Disposition'),
+          `bautizados_anio_${anio}.xlsx`,
+        );
+        this.descargar(respuesta.body, nombre);
+      },
+      error: error => this.errorExportacion.set(this.errorMapper.message(error, {
+        fallback: 'No fue posible generar el listado anual de bautizados.',
       })),
     });
   }

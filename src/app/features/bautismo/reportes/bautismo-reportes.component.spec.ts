@@ -12,7 +12,7 @@ describe('BautismoReportesComponent', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<BautismoService>('BautismoService', [
-      'reporte', 'jornadas', 'exportarReporte', 'exportarReportePdf',
+      'reporte', 'jornadas', 'exportarReporte', 'exportarBautizadosPorAnio', 'exportarReportePdf',
     ]);
     service.reporte.and.returnValue(of(reporte));
     service.jornadas.and.returnValue(of([
@@ -26,6 +26,7 @@ describe('BautismoReportesComponent', () => {
       },
     ]));
     service.exportarReporte.and.returnValue(of(new HttpResponse({ body: new Blob() })));
+    service.exportarBautizadosPorAnio.and.returnValue(of(new HttpResponse({ body: new Blob(['xlsx']) })));
     service.exportarReportePdf.and.returnValue(of(new HttpResponse({ body: new Blob(['pdf']) })));
 
     await TestBed.configureTestingModule({
@@ -74,6 +75,22 @@ describe('BautismoReportesComponent', () => {
     fixture.componentInstance.exportarExcel();
 
     expect(fixture.componentInstance.errorExportacion()).toBe('El archivo Excel llegó vacío.');
+  });
+
+  it('exporta todos los bautizados del año seleccionado sin aplicar el filtro de red', () => {
+    const pendiente = new Subject<HttpResponse<Blob>>();
+    service.exportarBautizadosPorAnio.and.returnValue(pendiente);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.anioSeleccionado.set(2026);
+    component.redSeleccionadaId.set(30);
+
+    component.exportarBautizadosAnio();
+
+    expect(service.exportarBautizadosPorAnio).toHaveBeenCalledOnceWith(2026);
+    expect(component.exportandoBautizados()).toBeTrue();
+    pendiente.complete();
+    expect(component.exportandoBautizados()).toBeFalse();
   });
 
   it('selecciona la última jornada cerrada y exporta su PDF', () => {
