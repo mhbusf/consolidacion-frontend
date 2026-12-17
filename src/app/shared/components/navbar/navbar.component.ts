@@ -29,6 +29,21 @@ import { filter, map, startWith } from 'rxjs';
            </button>
            <ul class="nav-menu" id="main-navigation" [class.mobile-open]="mobileMenuOpen">
               @if (isSpecialistOnly()) {
+                @if (isMatrimonio()) {
+                  <li>
+                    <a routerLink="/matrimonio" routerLinkActive="active"
+                      [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
+                      <span class="menu-icon">M</span>
+                      Panel de Matrimonios
+                    </a>
+                  </li>
+                  <li>
+                    <a routerLink="/matrimonio/reportes" routerLinkActive="active" (click)="closeMenus()">
+                      <span class="menu-icon">▤</span>
+                      Reportes de Matrimonios
+                    </a>
+                  </li>
+                }
                 @if (isBautismo()) {
                   <li>
                     <a routerLink="/plan-vida-abundante/bautismos" routerLinkActive="active"
@@ -135,6 +150,27 @@ import { filter, map, startWith } from 'rxjs';
                 }
               </div>
             </li>
+            @if (isMatrimonio()) {
+              <li class="nav-group" [class.open]="openGroup === 'matrimonio'" [class.active]="isRouteGroupActive(['/matrimonio'])">
+                <button class="nav-group-toggle" type="button" (click)="toggleGroup('matrimonio', $event)"
+                  [attr.aria-expanded]="openGroup === 'matrimonio'" aria-controls="submenu-matrimonio">
+                  <span class="menu-icon">M</span>
+                  Matrimonios
+                  <span class="dropdown-arrow">▼</span>
+                </button>
+                <div class="nav-submenu" id="submenu-matrimonio">
+                  <a routerLink="/matrimonio" routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
+                    <span class="menu-icon">M</span>
+                    Panel de Matrimonios
+                  </a>
+                  <a routerLink="/matrimonio/reportes" routerLinkActive="active" (click)="closeMenus()">
+                    <span class="menu-icon">▤</span>
+                    Reportes de Matrimonios
+                  </a>
+                </div>
+              </li>
+            }
              @if (isMentor() || isDiscipulador() || isBautismo() || isSuperAdmin()) {
               <li class="nav-group" [class.open]="openGroup === 'encuentro'" [class.active]="isRouteGroupActive(['/encuentro-poder', '/plan-vida-abundante', '/discipulado'])">
                 <button class="nav-group-toggle" type="button" (click)="toggleGroup('encuentro', $event)"
@@ -263,9 +299,11 @@ import { filter, map, startWith } from 'rxjs';
                      <span class="badge-role">ADMIN</span>
                     } @else if (isMentor()) {
                       <span class="badge-role mentor">MENTOR</span>
-                    } @else if (isBautismo()) {
-                      <span class="badge-role mentor">BAUTISMOS</span>
-                    } @else if (isDiscipulador()) {
+                     } @else if (isBautismo()) {
+                       <span class="badge-role mentor">BAUTISMOS</span>
+                     } @else if (isMatrimonio()) {
+                       <span class="badge-role mentor">MATRIMONIOS</span>
+                     } @else if (isDiscipulador()) {
                       <span class="badge-role mentor">DISCIPULADOR</span>
                   }
                   <span class="dropdown-arrow">▼</span>
@@ -772,17 +810,21 @@ export class NavbarComponent {
     role.name === 'ROLE_DISCIPULADOR' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly isBautismo = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_BAUTISMO' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
+  readonly isMatrimonio = computed(() => this.currentUser()?.roles.some(role =>
+    role.name === 'ROLE_MATRIMONIO' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly hasEffectiveUser = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_USER' || role.name === 'ROLE_ADMIN' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly isSpecialistOnly = computed(() =>
-    (this.isMentor() || this.isDiscipulador() || this.isBautismo()) && !this.hasEffectiveUser());
-  readonly homeLink = computed(() => this.isBautismo() && this.isSpecialistOnly()
+    (this.isMentor() || this.isDiscipulador() || this.isBautismo() || this.isMatrimonio()) && !this.hasEffectiveUser());
+  readonly homeLink = computed(() => this.isMatrimonio() && this.isSpecialistOnly()
+    ? '/matrimonio'
+    : this.isBautismo() && this.isSpecialistOnly()
     ? '/plan-vida-abundante/bautismos'
     : this.isDiscipulador() && !this.isMentor() && this.isSpecialistOnly()
     ? '/discipulado/lider'
     : this.isMentor() && this.isSpecialistOnly() ? '/encuentro-poder/mentor' : '/consolidados');
   dropdownOpen = false;
-  openGroup: 'consolidacion' | 'cafe' | 'encuentro' | 'usuario' | null = null;
+  openGroup: 'consolidacion' | 'cafe' | 'matrimonio' | 'encuentro' | 'usuario' | null = null;
   mobileMenuOpen = false;
 
   toggleDropdown(event: Event): void {
@@ -799,7 +841,7 @@ export class NavbarComponent {
     this.mobileMenuOpen = !this.mobileMenuOpen;
   }
 
-  toggleGroup(group: 'consolidacion' | 'cafe' | 'encuentro' | 'usuario', event: Event): void {
+  toggleGroup(group: 'consolidacion' | 'cafe' | 'matrimonio' | 'encuentro' | 'usuario', event: Event): void {
     event.stopPropagation();
     this.dropdownOpen = false;
     this.openGroup = this.openGroup === group ? null : group;

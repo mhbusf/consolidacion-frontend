@@ -47,6 +47,7 @@ describe('CrearUsuarioComponent roles', () => {
     expect(labels).toContain('Mentor');
     expect(labels).toContain('Discipulador');
     expect(labels).toContain('Bautismos');
+    expect(labels).toContain('Matrimonios');
     expect(labels).toContain('Superadministrador');
   });
 
@@ -56,6 +57,7 @@ describe('CrearUsuarioComponent roles', () => {
 
     expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Discipulador');
     expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Bautismos');
+    expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Matrimonios');
     expect(fixture.nativeElement.querySelector('.role-options').textContent).not.toContain('Superadministrador');
   });
 

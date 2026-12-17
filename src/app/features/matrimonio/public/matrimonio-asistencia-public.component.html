@@ -1,0 +1,11 @@
+<main class="public-shell"><section class="public-card" aria-labelledby="titulo-asistencia">
+  <span class="eyebrow">Fundamentos del Matrimonio</span><h1 id="titulo-asistencia">Registrar asistencia</h1>
+  @if (cargando()) { <p role="status">Consultando la clase...</p> }
+  @if (data(); as info) {
+    <p class="public-lead">{{ info.ciclo }}</p><div class="class-highlight"><strong>{{ info.clase }}</strong><span>{{ fecha(info.fecha) }}</span></div>
+    @if (!info.habilitada) { <p class="notice" role="status">La asistencia se habilita únicamente en la fecha exacta de la clase y mientras el ciclo esté abierto.</p> }
+    @if (info.habilitada && !enviado()) { <form [formGroup]="form" (ngSubmit)="registrar()"><label class="field">Seleccionen sus nombres *<select formControlName="inscripcionId"><option value="">Seleccionar pareja</option>@for (pareja of info.parejas; track pareja.inscripcionId) { <option [value]="pareja.inscripcionId">{{ pareja.nombrePareja }}</option> }</select>@if (form.controls.inscripcionId.touched && form.controls.inscripcionId.invalid) { <small class="field-error">Seleccionen la pareja.</small> }</label><button class="button" type="submit" [disabled]="form.invalid || enviando()">{{ enviando() ? 'Registrando...' : 'Registrar asistencia' }}</button></form> }
+  }
+  @if (enviado()) { <div class="public-success" role="status"><strong>Asistencia registrada</strong><p>La confirmación quedó guardada. Si ya estaba registrada, no se creó un duplicado.</p></div> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+</section></main>

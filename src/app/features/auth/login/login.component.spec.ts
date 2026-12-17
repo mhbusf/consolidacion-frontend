@@ -12,12 +12,13 @@ describe('LoginComponent redirection', () => {
   let component: LoginComponent;
 
   beforeEach(() => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['isAuthenticated', 'mustChangePassword', 'isAdmin', 'isMentor', 'isBautismo', 'hasRole', 'login']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['isAuthenticated', 'mustChangePassword', 'isAdmin', 'isMentor', 'isBautismo', 'isMatrimonio', 'hasRole', 'login']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     auth.mustChangePassword.and.returnValue(false);
     auth.isAdmin.and.returnValue(false);
     auth.isMentor.and.returnValue(false);
     auth.isBautismo.and.returnValue(false);
+    auth.isMatrimonio.and.returnValue(false);
     auth.hasRole.and.returnValue(false);
     component = new LoginComponent(
       new FormBuilder(),
@@ -63,6 +64,23 @@ describe('LoginComponent redirection', () => {
 
   it('prioriza Consolidación para un perfil USER y Bautismos combinado', () => {
     auth.isBautismo.and.returnValue(true);
+    auth.hasRole.withArgs(RoleName.USER).and.returnValue(true);
+
+    (component as unknown as { redirectUser: () => void }).redirectUser();
+
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/consolidados']);
+  });
+
+  it('envía un perfil Matrimonios independiente a su panel', () => {
+    auth.isMatrimonio.and.returnValue(true);
+
+    (component as unknown as { redirectUser: () => void }).redirectUser();
+
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/matrimonio']);
+  });
+
+  it('prioriza Consolidación para un perfil USER y Matrimonios combinado', () => {
+    auth.isMatrimonio.and.returnValue(true);
     auth.hasRole.withArgs(RoleName.USER).and.returnValue(true);
 
     (component as unknown as { redirectUser: () => void }).redirectUser();

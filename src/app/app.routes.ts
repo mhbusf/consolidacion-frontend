@@ -153,6 +153,16 @@ export const routes: Routes = [
   },
 
   {
+    path: 'inscripcion-matrimonio/:token',
+    loadComponent: () => import('./features/matrimonio/public/matrimonio-registro-public.component').then(m => m.MatrimonioRegistroPublicComponent)
+  },
+
+  {
+    path: 'asistencia-matrimonio/:token',
+    loadComponent: () => import('./features/matrimonio/public/matrimonio-asistencia-public.component').then(m => m.MatrimonioAsistenciaPublicComponent)
+  },
+
+  {
     path: 'plan-vida-abundante/bienvenida',
     loadComponent: () => import('./features/bienvenida/admin/bienvenida-admin.component').then(m => m.BienvenidaAdminComponent),
     canActivate: [authGuard],
@@ -241,6 +251,27 @@ export const routes: Routes = [
     loadComponent: () => import('./features/discipulado/lider/discipulado-lider-detalle.component').then(m => m.DiscipuladoLiderDetalleComponent),
     canActivate: [authGuard],
     data: { roles: ['ROLE_DISCIPULADOR', 'ROLE_SUPER_ADMIN'] }
+  },
+
+  {
+    path: 'matrimonio',
+    loadComponent: () => import('./features/matrimonio/portal/matrimonio-portal.component').then(m => m.MatrimonioPortalComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_MATRIMONIO'] }
+  },
+
+  {
+    path: 'matrimonio/reportes',
+    loadComponent: () => import('./features/matrimonio/reportes/matrimonio-reportes.component').then(m => m.MatrimonioReportesComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_MATRIMONIO'] }
+  },
+
+  {
+    path: 'matrimonio/ciclos/:id',
+    loadComponent: () => import('./features/matrimonio/detalle/matrimonio-detalle.component').then(m => m.MatrimonioDetalleComponent),
+    canActivate: [authGuard],
+    data: { roles: ['ROLE_MATRIMONIO'] }
   },
 
   { path: '**', redirectTo: '/login' }

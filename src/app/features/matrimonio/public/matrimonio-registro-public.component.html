@@ -1,0 +1,22 @@
+<main class="public-shell">
+  <section class="public-card wide" aria-labelledby="titulo-registro">
+    <span class="eyebrow">Fundamentos del Matrimonio</span>
+    <h1 id="titulo-registro">Inscripción de pareja</h1>
+    @if (ciclo(); as data) { <p class="public-lead">{{ data.nombre }} · Ciclo {{ data.numero }} de {{ data.anio }}</p> }
+    @if (cargando()) { <p role="status">Preparando el formulario...</p> }
+    @if (ciclo(); as data) {
+      @if (data.clases.length) { <details><summary>Ver fechas del ciclo</summary><ol>@for (clase of data.clases; track clase.orden) { <li><strong>{{ clase.nombre }}</strong> · {{ fecha(clase.fecha) }}</li> }</ol></details> }
+      @if (!data.inscripcionesAbiertas) { <p class="notice" role="status">Las inscripciones de este ciclo están cerradas.</p> }
+      @if (data.inscripcionesAbiertas && !enviado()) {
+        <form [formGroup]="form" (ngSubmit)="enviar()">
+          <fieldset><legend>Datos de él</legend><div class="form-grid"><label class="field">Nombre completo *<input formControlName="nombreEl" autocomplete="name" maxlength="120">@if (form.controls.nombreEl.touched && form.controls.nombreEl.invalid) { <small class="field-error">Ingresa el nombre completo.</small> }</label><label class="field">Teléfono con código 56 *<input type="tel" inputmode="tel" formControlName="telefonoEl" autocomplete="tel" placeholder="56912345678">@if (form.controls.telefonoEl.touched && form.controls.telefonoEl.invalid) { <small class="field-error">Usa 11 dígitos incluyendo 56.</small> }</label></div></fieldset>
+          <fieldset><legend>Datos de ella</legend><div class="form-grid"><label class="field">Nombre completo *<input formControlName="nombreElla" autocomplete="name" maxlength="120">@if (form.controls.nombreElla.touched && form.controls.nombreElla.invalid) { <small class="field-error">Ingresa el nombre completo.</small> }</label><label class="field">Teléfono con código 56 *<input type="tel" inputmode="tel" formControlName="telefonoElla" autocomplete="tel" placeholder="56912345678">@if (form.controls.telefonoElla.touched && form.controls.telefonoElla.invalid) { <small class="field-error">Usa 11 dígitos incluyendo 56.</small> }</label></div></fieldset>
+          <fieldset><legend>Información de la pareja</legend><div class="form-grid"><label class="field full">Líder de GDC o persona que los invitó *<input formControlName="liderGdc" maxlength="180">@if (form.controls.liderGdc.touched && form.controls.liderGdc.invalid) { <small class="field-error">Este dato es obligatorio.</small> }</label><label class="field">Situación actual *<select formControlName="situacion"><option value="">Seleccionen una opción</option><option value="CASADOS_CIVIL">Casados por el civil</option><option value="CASADOS_IGLESIA">Casados por la iglesia</option><option value="NOVIOS">Novios</option><option value="CONVIVIENTES">Convivientes</option></select></label><label class="field">Fecha estimada de boda <span class="optional">(opcional)</span><input type="date" formControlName="fechaEstimadaBoda"></label></div></fieldset>
+          <button class="button" type="submit" [disabled]="form.invalid || enviando()">{{ enviando() ? 'Enviando...' : 'Confirmar inscripción' }}</button>
+        </form>
+      }
+    }
+    @if (enviado()) { <div class="public-success" role="status"><strong>Inscripción confirmada</strong><p>Recibimos los datos de la pareja. Si ya se habían inscrito, su registro anterior se mantiene sin duplicarse.</p></div> }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  </section>
+</main>

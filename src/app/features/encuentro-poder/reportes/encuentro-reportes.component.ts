@@ -70,6 +70,12 @@ export class EncuentroReportesComponent {
     (this.resumenGeneral()?.ciclosCerrados ?? []).map(ciclo => Number(ciclo.fechaInicio.slice(0, 4))),
   )].sort((a, b) => b - a));
 
+  readonly graduacionesRegistradas = computed(() =>
+    (this.resumenGeneral()?.ciclosCerrados ?? []).reduce((total, ciclo) => total + ciclo.graduados, 0));
+
+  readonly graduacionesAdicionales = computed(() =>
+    Math.max(0, this.graduacionesRegistradas() - (this.resumenGeneral()?.graduados ?? 0)));
+
   readonly clasesObligatorias = computed(() => {
     const data = this.dashboard();
     if (!data) return [];

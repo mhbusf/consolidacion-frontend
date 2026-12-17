@@ -338,6 +338,7 @@ export class CrearUsuarioComponent {
       : ROLE_OPTIONS.filter(role => ![
         RoleName.DISCIPULADOR,
         RoleName.BAUTISMO,
+        RoleName.MATRIMONIO,
         RoleName.SUPER_ADMIN,
       ].includes(role.name));
   }

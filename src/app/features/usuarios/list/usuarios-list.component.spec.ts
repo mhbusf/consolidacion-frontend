@@ -92,6 +92,25 @@ describe('UsuariosListComponent permisos', () => {
     expect(fixture.componentInstance.tieneRolBautismo(user)).toBeTrue();
   });
 
+  it('reserva la gestión del perfil Matrimonios al superadministrador', () => {
+    const user: User = {
+      id: 12,
+      username: 'matrimonio',
+      email: 'matrimonio@example.com',
+      enabled: true,
+      roles: [{ id: 13, name: RoleName.MATRIMONIO }],
+    };
+
+    expect(fixture.componentInstance.tieneRolMatrimonio(user)).toBeTrue();
+    expect(fixture.componentInstance.tieneRolAsignacionProtegido(user)).toBeTrue();
+    expect(fixture.componentInstance.tienePerfilProtegido(user)).toBeTrue();
+    expect(fixture.componentInstance.roleOptions.map(role => role.name)).not.toContain(RoleName.MATRIMONIO);
+
+    fixture.componentInstance.guardarRoles(user);
+
+    expect(auth.updateRoles).not.toHaveBeenCalled();
+  });
+
   it('muestra un mensaje seguro al fallar la desactivación', () => {
     auth.deleteUser.and.returnValue(throwError(() => new HttpErrorResponse({
       status: 409,

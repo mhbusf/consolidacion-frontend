@@ -1,0 +1,41 @@
+<main class="page">
+  <header class="heading">
+    <div><span class="eyebrow">Administración</span><h1>Fundamentos del Matrimonio</h1><p class="muted">Ciclos, inscripciones, asistencia y administración financiera.</p></div>
+    <div class="actions compact"><a class="button secondary" routerLink="/matrimonio/reportes">Reportes PDF</a><button class="button" type="button" (click)="mostrarCreacion.set(!mostrarCreacion())">{{ mostrarCreacion() ? 'Cancelar' : 'Crear ciclo' }}</button></div>
+  </header>
+
+  <div aria-live="polite">@if (mensaje()) { <p class="success">{{ mensaje() }}</p> } @if (error()) { <p class="error">{{ error() }}</p> }</div>
+
+  @if (mostrarCreacion()) {
+    <section class="panel" aria-labelledby="nuevo-ciclo"><h2 id="nuevo-ciclo">Nuevo ciclo</h2><p class="muted">Configura 8 clases y agrega una novena si corresponde. Las fechas deben ser únicas y crecientes.</p>
+      <form [formGroup]="form" (ngSubmit)="crear()">
+        <div class="form-grid">
+          <label class="field">Año<input type="number" formControlName="anio" min="2000" max="2100"></label>
+          <label class="field">Ciclo del año<select formControlName="numero"><option [ngValue]="1">Primer ciclo</option><option [ngValue]="2">Segundo ciclo</option></select></label>
+          <label class="field full">Nombre<input formControlName="nombre" maxlength="120"></label>
+        </div>
+        <div formArrayName="clases" class="class-list">
+          @for (control of clases.controls; track $index) {
+            <div class="class-form-row" [formGroupName]="$index"><span class="number">{{ $index + 1 }}</span><label>Nombre<span class="visually-hidden"> de clase {{ $index + 1 }}</span><input formControlName="nombre" maxlength="120"></label><label>Fecha<span class="visually-hidden"> de clase {{ $index + 1 }}</span><input type="date" formControlName="fecha"></label></div>
+          }
+        </div>
+        @if (clases.hasError('fechasNoCronologicas')) { <p class="field-error">Las fechas deben ser estrictamente crecientes y no repetirse.</p> }
+        <div class="actions"><button class="button secondary" type="button" (click)="agregarClase()" [disabled]="clases.length === 9">Agregar novena clase</button>@if (clases.length === 9) { <button class="button secondary" type="button" (click)="quitarClase()">Quitar novena</button> }<button class="button" type="submit" [disabled]="guardando()">{{ guardando() ? 'Creando...' : 'Crear borrador' }}</button></div>
+      </form>
+    </section>
+  }
+
+  @if (cargando()) { <p class="panel muted" role="status">Cargando ciclos...</p> }
+  @else if (!ciclos().length) { <section class="empty"><h2>Aún no hay ciclos</h2><p>Crea el primer ciclo para comenzar.</p></section> }
+  @else {
+    <section class="cycle-grid" aria-label="Ciclos de Fundamentos del Matrimonio">
+      @for (ciclo of ciclos(); track ciclo.id) {
+        <article class="cycle-card">
+          <div class="cycle-top"><span class="status" [class.open]="ciclo.estado === 'ABIERTO'" [class.closed]="ciclo.estado === 'CERRADO'">{{ etiquetaEstado(ciclo.estado) }}</span><span>{{ ciclo.anio }} · Ciclo {{ ciclo.numero }}</span></div>
+          <h2>{{ ciclo.nombre }}</h2><p class="muted">{{ ciclo.clases.length }} clases configuradas</p>
+          <div class="actions"><a class="button" [routerLink]="['/matrimonio/ciclos', ciclo.id]">Gestionar</a><button class="button secondary" type="button" (click)="copiarInscripcion(ciclo)">{{ copiadoId() === ciclo.id ? 'Copiado' : 'Copiar inscripción' }}</button>@if (ciclo.estado === 'BORRADOR') { <button class="button secondary" type="button" (click)="cambiarEstado(ciclo, true)" [disabled]="mutandoId() !== null || ciclo.clases.length < 8">Abrir</button> } @if (ciclo.estado === 'ABIERTO') { <button class="button danger" type="button" (click)="cambiarEstado(ciclo, false)" [disabled]="mutandoId() !== null">Cerrar</button> }</div>
+        </article>
+      }
+    </section>
+  }
+</main>

@@ -86,4 +86,20 @@ describe('rutas de Encuentro de Poder', () => {
     expect(lider.every(route => route.data?.['roles']?.includes('ROLE_DISCIPULADOR'))).toBeTrue();
     expect(lider.every(route => route.data?.['roles']?.includes('ROLE_SUPER_ADMIN'))).toBeTrue();
   });
+
+  it('configura rutas públicas y privadas de Fundamentos del Matrimonio', () => {
+    const inscripcion = routes.find(route => route.path === 'inscripcion-matrimonio/:token');
+    const asistencia = routes.find(route => route.path === 'asistencia-matrimonio/:token');
+    const privadas = routes.filter(route => route.path?.startsWith('matrimonio'));
+
+    expect(inscripcion?.canActivate).toBeUndefined();
+    expect(asistencia?.canActivate).toBeUndefined();
+    expect(privadas.map(route => route.path)).toEqual([
+      'matrimonio',
+      'matrimonio/reportes',
+      'matrimonio/ciclos/:id',
+    ]);
+    expect(privadas.every(route => route.data?.['roles']?.includes('ROLE_MATRIMONIO'))).toBeTrue();
+    expect(privadas.every(route => route.canActivate?.length === 1)).toBeTrue();
+  });
 });

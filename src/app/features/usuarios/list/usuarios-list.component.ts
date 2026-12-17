@@ -76,7 +76,7 @@ interface UsuarioConStats {
                         <span class="badge">{{ role.name.replace('ROLE_', '') }}</span>
                       }
                     </div>
-                    @if (esAdmin && (esSuperAdmin || !tieneRolDiscipulador(user.usuario))) {
+                    @if (esAdmin && (esSuperAdmin || !tieneRolAsignacionProtegido(user.usuario))) {
                       <div class="role-editor" [attr.aria-label]="'Editar roles de ' + user.usuario.username">
                         @for (role of roleOptions; track role.name) {
                           <label>
@@ -485,7 +485,8 @@ export class UsuariosListComponent implements OnInit {
 
   guardarRoles(user: User): void {
     const roleNames = this.roleDraft(user);
-    if (!this.esAdmin || !roleNames.length || this.savingRoleIds.has(user.id)) return;
+    if (!this.esAdmin || (!this.esSuperAdmin && this.tieneRolAsignacionProtegido(user))
+      || !roleNames.length || this.savingRoleIds.has(user.id)) return;
 
     this.savingRoleIds.add(user.id);
     this.authService.updateRoles(user.username, roleNames).subscribe({
@@ -522,13 +523,21 @@ export class UsuariosListComponent implements OnInit {
     return user.roles.some(r => r.name === 'ROLE_BAUTISMO');
   }
 
+  tieneRolMatrimonio(user: User): boolean {
+    return user.roles.some(r => r.name === 'ROLE_MATRIMONIO');
+  }
+
+  tieneRolAsignacionProtegido(user: User): boolean {
+    return this.tieneRolDiscipulador(user) || this.tieneRolBautismo(user)
+      || this.tieneRolMatrimonio(user) || this.tieneRolSuperAdmin(user);
+  }
+
   esPerfilUsuario(user: User): boolean {
     return user.roles.length === 1 && user.roles[0].name === 'ROLE_USER';
   }
 
   tienePerfilProtegido(user: User): boolean {
-    return this.tieneRolMentor(user) || this.tieneRolDiscipulador(user)
-      || this.tieneRolBautismo(user) || this.tieneRolSuperAdmin(user);
+    return this.tieneRolMentor(user) || this.tieneRolAsignacionProtegido(user);
   }
 
   get roleOptions(): typeof ROLE_OPTIONS {
@@ -537,6 +546,7 @@ export class UsuariosListComponent implements OnInit {
       : ROLE_OPTIONS.filter(role => ![
         RoleName.DISCIPULADOR,
         RoleName.BAUTISMO,
+        RoleName.MATRIMONIO,
         RoleName.SUPER_ADMIN,
       ].includes(role.name));
   }

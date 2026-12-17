@@ -49,6 +49,10 @@ describe('NavbarComponent', () => {
     expect(secciones[1].querySelectorAll('a').length).toBe(4);
     expect(secciones[2].querySelector('.nav-submenu-title').textContent).toContain('3 Discipulado');
     expect(secciones[2].querySelectorAll('a').length).toBe(2);
+    const matrimonio = fixture.nativeElement.querySelector('#submenu-matrimonio');
+    expect(matrimonio.querySelectorAll('a').length).toBe(2);
+    expect(matrimonio.querySelectorAll('a')[0].getAttribute('href')).toBe('/matrimonio');
+    expect(matrimonio.querySelectorAll('a')[1].getAttribute('href')).toBe('/matrimonio/reportes');
     expect(fixture.nativeElement.textContent).toContain('Dashboard');
     expect(fixture.nativeElement.textContent).toContain('Dashboard de resultados');
     expect(fixture.nativeElement.textContent).toContain('Portal de mentoría');
@@ -145,6 +149,32 @@ describe('NavbarComponent', () => {
     expect(text).not.toContain('Discipulado');
     expect(fixture.nativeElement.querySelector('.nav-brand a').getAttribute('href'))
       .toBe('/plan-vida-abundante/bautismos');
+  });
+
+  it('muestra solo Matrimonios y cambio de contraseña al perfil independiente', () => {
+    currentUser.next(userWithRole('ROLE_MATRIMONIO'));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.querySelector('.nav-menu').textContent;
+    expect(text).toContain('Panel de Matrimonios');
+    expect(text).toContain('Reportes de Matrimonios');
+    expect(text).toContain('Cambiar Contraseña');
+    expect(text).not.toContain('Consolidación');
+    expect(text).not.toContain('Cafe con Jesus');
+    expect(text).not.toContain('Plan de Vida Abundante');
+    expect(fixture.nativeElement.querySelector('.nav-brand a').getAttribute('href')).toBe('/matrimonio');
+  });
+
+  it('muestra Matrimonios como grupo superior a un usuario combinado', () => {
+    currentUser.next(userWithRoles('ROLE_USER', 'ROLE_MATRIMONIO'));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.querySelector('.nav-menu').textContent;
+    expect(text).toContain('Consolidación');
+    expect(text).toContain('Cafe con Jesus');
+    expect(text).toContain('Matrimonios');
+    expect(fixture.nativeElement.querySelector('#submenu-matrimonio')).not.toBeNull();
+    expect(text).not.toContain('Plan de Vida Abundante');
   });
 
   it('cierra el grupo desplegado con un segundo clic, clic exterior o Escape', () => {

@@ -148,7 +148,7 @@ describe('EncuentroReportesComponent', () => {
       noGraduados: 30,
       ciclosCerrados: [
         { cicloId: 5, nombre: 'Septiembre', fechaInicio: '2026-09-01', inscritos: 80, graduados: 50, noGraduados: 30 },
-        { cicloId: 6, nombre: 'Octubre', fechaInicio: '2026-10-01', inscritos: 90, graduados: 70, noGraduados: 20 },
+        { cicloId: 6, nombre: 'Octubre', fechaInicio: '2026-10-01', inscritos: 90, graduados: 71, noGraduados: 19 },
       ],
     }));
     service.ciclos.and.returnValue(of([{ ...ciclo, clases: [] }]));
@@ -207,8 +207,11 @@ describe('EncuentroReportesComponent', () => {
       '[aria-labelledby="general-title"], [aria-labelledby="cycle-detail-title"]',
     )) as HTMLElement[];
 
-    expect(text).toContain('Graduados únicos');
+    expect(text).toContain('Graduaciones registradas');
+    expect(text).toContain('121');
+    expect(text).toContain('Personas graduadas');
     expect(text).toContain('120');
+    expect(text).toContain('Una persona completó más de un ciclo; por eso el total por ciclos es 121.');
     expect(text).toContain('Repitieron para graduarse');
     expect(text).toContain('20');
     expect(text).toContain('Nunca se graduaron');
