@@ -2,6 +2,9 @@ services:
   - type: web
     name: consolidacion-frontend
     runtime: static
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
     buildCommand: npm ci && npm run build -- --configuration production
     staticPublishPath: ./dist/consolidacion-frontend/browser
     headers:
