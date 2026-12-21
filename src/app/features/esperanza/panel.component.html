@@ -16,7 +16,7 @@
     <section><h2>Ambas jornadas</h2>
       <div class="cifras">
         <div>Personas activas<strong>{{r.totales.personas}}</strong></div><div>Anfitriones<strong>{{r.totales.anfitriones}}</strong></div>
-        <div>Invitados<strong>{{r.totales.personas-r.totales.anfitriones}}</strong></div><div>Sin invitados<strong>{{r.totales.solos}}</strong></div>
+        <div>Familiares<strong>{{r.totales.familiares}}</strong></div><div>Invitados<strong>{{r.totales.invitados}}</strong></div><div>Viajan solos<strong>{{r.totales.solos}}</strong></div>
         <div>Solo sábado<strong>{{r.totales.sabado}}</strong></div><div>Solo domingo<strong>{{r.totales.domingo}}</strong></div>
         <div>Ambos días<strong>{{r.totales.ambos}}</strong></div><div>Formularios<strong>{{r.totales.envios}}</strong></div>
       </div><p>Una persona que viaja ambos días ocupa un asiento por jornada. Revisa posibles duplicados entre grupos en Inscripciones.</p>
@@ -27,7 +27,7 @@
         <div>Asientos libres<strong>{{capacidad-jornada.asignados}}</strong></div>
         <div>Abordaron<strong>{{jornada.presentes}}</strong></div><div>Por abordar<strong>{{jornada.asignados-jornada.presentes}}</strong></div>
       </div>
-      <p>{{jornada.anfitriones}} anfitriones · {{jornada.inscritos-jornada.anfitriones}} invitados · {{jornada.asignados ? (100*jornada.presentes/jornada.asignados).toFixed(1) : 0}}% de los asignados abordó</p>
+      <p>{{jornada.anfitriones}} anfitriones · {{jornada.familiares}} familiares · {{jornada.invitados}} invitados · {{jornada.asignados ? (100*jornada.presentes/jornada.asignados).toFixed(1) : 0}}% de los asignados abordó</p>
       <progress [value]="jornada.presentes" [max]="jornada.asignados || 1"></progress>
     </section>
     <div class="grid"><section><h3>Pasajeros por red · {{filtro.dia}} de enero</h3>
@@ -79,9 +79,9 @@
         <label>Estado<select [(ngModel)]="filtro.estado" (change)="buscar()">@for(e of estados;track e[0]){
           @if(vista!==4 || ['TODOS','PENDIENTES','ABORDARON'].includes(e[0])){<option [value]="e[0]">{{e[1]}}</option>}
         }</select></label>
-        @if(vista!==4){<label>Red<select [(ngModel)]="filtro.pastor" (change)="buscar()"><option value="">Todas</option>
+        @if(vista!==4 && vista!==3){<label>Red del pasajero<select [(ngModel)]="filtro.pastor" (change)="buscar()"><option value="">Todas</option><option value="SIN_RED">Sin red / sin informar</option>
           @for(p of evento?.pastores;track p){<option>{{p}}</option>}</select></label>}
-        <label>Buscar grupo por pasajero<input type="search" placeholder="Nombre, apellido o WhatsApp" maxlength="100" [(ngModel)]="filtro.texto" (keyup.enter)="buscar()"></label>
+        <label>Buscar grupo<input type="search" placeholder="Nombre, WhatsApp, familia o líder" maxlength="100" [(ngModel)]="filtro.texto" (keyup.enter)="buscar()"></label>
       </div>
       <div class="fila"><button (click)="buscar()">Buscar</button><button class="sec" (click)="ir(vista,filtro.dia,vista===4?filtro.bus:null)">Limpiar</button>
         @if(vista===5 || (vista===4 && filtro.bus)){<button class="sec" (click)="descargar('pdf')">Lista PDF</button><button class="sec" (click)="descargar('xlsx')">Excel</button>}
@@ -101,15 +101,16 @@
         <small>Grupo {{g[0].grupo}} · {{g.length}} en esta lista</small>
         <h3>{{g[0].titular}} · +56 {{g[0].contacto}}</h3>
         @if(vista===1){
-          <p>{{g[0].correo}} · {{g[0].pastor}} · GDC: {{g[0].lider}}</p>
-          <div class="fila"><button class="sec" (click)="editar(g[0],true)">+ Invitado</button><button class="sec" (click)="verHistorial(g[0].grupo)">Historial</button>
-            @if(!filtro.bus && filtro.estado==='TODOS' && confirmarGrupo(g);as enlace){
+          <p>{{g[0].correo}} · Anfitrión: {{g[0].pastor_titular}} · GDC: {{g[0].lider_titular}}</p>
+          <div class="fila"><button class="sec" (click)="editar(g[0],true)">+ Familiar o invitado</button><button class="sec" (click)="verHistorial(g[0].grupo)">Historial</button>
+            @if(!filtro.bus && !filtro.pastor && filtro.estado==='TODOS' && confirmarGrupo(g);as enlace){
               <a [href]="enlace" target="_blank" rel="noopener noreferrer">Confirmar grupo por WhatsApp</a>
             }
           </div>
           @if(detalle===g[0].grupo){@for(h of historial;track $index){<p>{{h.fecha | date:'dd/MM/yy HH:mm'}} · {{h.actor}} · {{h.accion}} {{h.nombres}} {{h.apellidos}} {{h.dia?'· Día '+h.dia:''}} {{h.numero?'· Bus '+h.numero:''}}</p>}}
           @if(edicion;as ed){@if(ed.fila.grupo===g[0].grupo){<form #cambio="ngForm" (ngSubmit)="cambio.valid && guardarPersona()">
-            <h3>{{ed.agregar?'Agregar invitado para el '+filtro.dia:'Editar datos personales para ambas jornadas'}}</h3>
+            <h3>{{ed.agregar?'Agregar acompañante para el '+filtro.dia:'Editar datos personales para ambas jornadas'}}</h3>
+            @if(ed.agregar || !ed.fila.anfitrion){<app-familia [administrativo]="true" [persona]="ed.persona" [redes]="evento?.pastores || []" [pastor]="ed.fila.pastor_titular" [lider]="ed.fila.lider_titular"/>}
             <label>Nombres<input name="nombres" required maxlength="100" [(ngModel)]="ed.persona.nombres"></label>
             <label>Apellidos<input name="apellidos" required maxlength="100" [(ngModel)]="ed.persona.apellidos"></label>
             <label>WhatsApp (+56)<input name="telefono" pattern="9[0-9]{8}" [readonly]="!ed.agregar && ed.fila.anfitrion" [(ngModel)]="ed.persona.telefono"></label>
@@ -119,7 +120,8 @@
         @if(vista===3){<div class="fila"><button class="sec" (click)="marcar(g,true)">Seleccionar grupo</button><button class="sec" (click)="marcar(g,false)">Quitar grupo</button></div>}
         @for(p of g;track p.id){
           <div class="linea"><div><b>{{p.nombres}} {{p.apellidos}}</b>
-            <span>{{p.anfitrion?'Anfitrión':'Invitado'}} · {{p.cancelado?'Cancelado':p.numero?'Bus '+p.numero:'Sin bus'}} {{p.abordo?'· Abordó':''}}</span>
+            <span>{{vinculos[p.vinculo]}} {{p.familia || ''}} · {{p.cancelado?'Cancelado':p.numero?'Bus '+p.numero:'Sin bus'}} {{p.abordo?'· Abordó':''}}</span>
+            @if(vista!==4){<span>{{p.pastor || 'Sin red / sin informar'}} · {{p.lider || 'Sin GDC / sin informar'}}</span>}
             @if(vista===1 && !p.anfitrion && p.telefono){<span>+56 {{p.telefono}}</span>}
           </div>
           @if(vista===4){<button [class.ok]="p.abordo" [disabled]="guardando" (click)="cambiar(p.abordo?'DESMARCAR':'ABORDAR',[p],p.bus)">{{p.abordo?'✓ Abordó · Corregir':'Marcar abordaje'}}</button>}

@@ -4,6 +4,29 @@ import { EsperanzaService } from '../../core/services/esperanza.service';
 import { InscripcionComponent } from './inscripcion.component';
 
 describe('Inscripción de Esperanza',()=>{
+  it('permite cambiar la red y el líder de un hijo sin gastar cupos de invitados',async()=>{
+    const api={evento:()=>of({abierto:true,pastores:['Red A','Red B']})};
+    TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});
+    const f=TestBed.createComponent(InscripcionComponent);
+    const c=f.componentInstance;
+    c.paso=1;c.datos.pastor='Red A';c.datos.lider='Adultos';c.agregar(true);
+    const hijo=c.datos.invitados[0];
+    expect(hijo.lider).toBe('Adultos');
+    const actualizar=async()=>{f.detectChanges();await f.whenStable();f.detectChanges();};
+    await actualizar();
+    const elegir=(indice:number,valor:string)=>{
+      const select=f.nativeElement.querySelectorAll('app-familia select')[indice];
+      select.value=valor;select.dispatchEvent(new Event('change'));
+    };
+    elegir(0,'HIJO');elegir(1,'Red B');elegir(2,'otro');
+    await actualizar();
+    const campo=f.nativeElement.querySelector('app-familia input');
+    campo.value='Juvenil';campo.dispatchEvent(new Event('input'));
+    await actualizar();
+    expect(hijo).toEqual(jasmine.objectContaining({vinculo:'HIJO',pastor:'Red B',lider:'Juvenil'}));
+    for(let i=0;i<6;i++)c.agregar();
+    expect(c.invitados).toBe(5);expect(c.familiares).toBe(1);
+  });
   it('conserva las jornadas independientes y valida el teléfono opcional al añadir invitados',async()=>{
     const api={evento:()=>of({abierto:true,pastores:['Red']})};
     TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});

@@ -3,14 +3,19 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface Evento { abierto: boolean; pastores: string[] }
-export interface Persona { nombres: string; apellidos: string; telefono: string; dias: number[] }
+export const vinculos = {ANFITRION:'Anfitrión', CONYUGE:'Esposo/a', HIJO:'Hijo/a', FAMILIAR:'Otro familiar', INVITADO:'Invitado/a'};
+export type Vinculo = keyof typeof vinculos;
+export interface Persona {
+  nombres: string; apellidos: string; telefono: string; dias: number[];
+  vinculo?: Exclude<Vinculo,'ANFITRION'>; familia?: string|null; pastor?: string|null; lider?: string|null;
+}
 export interface Solicitud {
   id: string; anfitrion: Persona; invitados: Persona[]; pastor: string; correo: string; lider: string;
   autorizado: boolean; informado: boolean;
 }
-export interface Pasajero extends Omit<Persona,'dias'|'telefono'> {
+export interface Pasajero extends Omit<Persona,'dias'|'telefono'|'vinculo'> {
   id: number; grupo: number; anfitrion: boolean; titular: string; contacto: string; telefono: string|null;
-  correo: string; pastor: string; lider: string; dia: number; bus: number|null; numero: number|null;
+  correo: string; pastor_titular:string; lider_titular:string; vinculo:Vinculo; dia: number; bus: number|null; numero: number|null;
   abordo: boolean; cancelado: boolean; version: number;
 }
 export interface NuevoBus {
@@ -19,8 +24,8 @@ export interface NuevoBus {
 }
 export interface Bus extends NuevoBus { id: number; ocupados: number; presentes: number }
 export interface Resumen {
-  totales: { personas:number; anfitriones:number; ambos:number; sabado:number; domingo:number; solos:number; envios:number };
-  dias: { dia:number; inscritos:number; asignados:number; presentes:number; anfitriones:number }[];
+  totales: { personas:number; anfitriones:number; familiares:number; invitados:number; ambos:number; sabado:number; domingo:number; solos:number; envios:number };
+  dias: { dia:number; inscritos:number; asignados:number; presentes:number; anfitriones:number; familiares:number; invitados:number }[];
   redes: { dia:number; pastor:string; total:number }[];
   evolucion: { fecha_local:string; total:number }[];
   buses: Bus[];

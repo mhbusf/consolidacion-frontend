@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, interval, Observable, of } from 'rxjs';
-import { Accion, Bus, EsperanzaService, Evento, Filtro, NuevoBus, Pasajero, Persona, Registro, Resumen } from '../../core/services/esperanza.service';
+import { Accion, Bus, EsperanzaService, Evento, Filtro, NuevoBus, Pasajero, Persona, Registro, Resumen, vinculos } from '../../core/services/esperanza.service';
+import { FamiliaComponent } from './familia.component';
 
 function nuevoBus(dia:number):NuevoBus {
   return {dia,numero:1,capacidad:45,patente:'',encargado:'',telefono:'',lugar:'Catedral de la Alabanza',presentacion:'',salida:'',notas:''};
@@ -11,10 +12,11 @@ function nuevoBus(dia:number):NuevoBus {
 function filtros(dia:number):Filtro { return {dia,estado:'TODOS',bus:null,pastor:'',texto:'',pagina:0}; }
 
 @Component({
-  imports:[FormsModule,DatePipe], changeDetection:ChangeDetectionStrategy.Eager,
+  imports:[FormsModule,DatePipe,FamiliaComponent], changeDetection:ChangeDetectionStrategy.Eager,
   templateUrl:'./panel.component.html',styleUrl:'./esperanza.css'
 })
 export class PanelComponent {
+  readonly vinculos=vinculos;
   private readonly api=inject(EsperanzaService);
   readonly secciones=['Panel general','Inscripciones','Buses','Asignación','Pasar lista','Reportes','Formulario'];
   readonly estados=[['TODOS','Todos los activos'],['SIN_BUS','Sin asignación'],['ASIGNADOS','Con bus'],['PENDIENTES','Pendientes de abordar'],['ABORDARON','Abordaron'],['CANCELADOS','Cancelados'],['DUPLICADOS','Posibles duplicados']];
@@ -48,7 +50,7 @@ export class PanelComponent {
   get delDia(){return this.buses.filter(b=>b.dia===this.filtro.dia);}
   get elegido(){return this.buses.find(b=>b.id===this.filtro.bus);}
   get capacidad(){return this.delDia.reduce((n,b)=>n+b.capacidad,0);}
-  get jornada(){return this.resumen?.dias.find(d=>d.dia===this.filtro.dia) ?? {inscritos:0,asignados:0,presentes:0,anfitriones:0};}
+  get jornada(){return this.resumen?.dias.find(d=>d.dia===this.filtro.dia) ?? {inscritos:0,asignados:0,presentes:0,anfitriones:0,familiares:0,invitados:0};}
   get esLista(){return [1,3,4,5].includes(this.vista);}
   get disponibles(){const b=this.buses.find(b=>b.id===this.destino); return b?b.capacidad-b.ocupados:0;}
 
@@ -121,7 +123,9 @@ export class PanelComponent {
   }
   editar(fila:Pasajero,agregar=false){
     this.edicion={fila,agregar,persona:{nombres:agregar?'':fila.nombres,apellidos:agregar?'':fila.apellidos,
-      telefono:agregar?'':fila.telefono??'',dias:[fila.dia]}};
+      telefono:agregar?'':fila.telefono??'',dias:[fila.dia],
+      vinculo:agregar?'INVITADO':fila.vinculo==='ANFITRION'?undefined:fila.vinculo,
+      familia:agregar?null:fila.familia,pastor:agregar?null:fila.pastor,lider:agregar?null:fila.lider}};
   }
   guardarPersona(){
     if(!this.edicion)return;

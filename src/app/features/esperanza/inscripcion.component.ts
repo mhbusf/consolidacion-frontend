@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { EsperanzaService, Evento, Persona, Solicitud } from '../../core/services/esperanza.service';
+import { EsperanzaService, Evento, Persona, Solicitud, vinculos } from '../../core/services/esperanza.service';
+import { FamiliaComponent } from './familia.component';
 
 const nueva = (): Persona => ({ nombres:'', apellidos:'', telefono:'', dias:[] });
 
 @Component({
-  imports:[FormsModule], changeDetection:ChangeDetectionStrategy.Eager,
+  imports:[FormsModule,FamiliaComponent], changeDetection:ChangeDetectionStrategy.Eager,
   templateUrl:'./inscripcion.component.html', styleUrl:'./esperanza.css'
 })
 export class InscripcionComponent {
@@ -23,7 +24,14 @@ export class InscripcionComponent {
   }
   get personas() { return [this.datos.anfitrion,...this.datos.invitados]; }
   total(dia:number) { return this.personas.filter(p=>p.dias.includes(dia)).length; }
-  agregar() { if(this.datos.invitados.length<5) this.datos.invitados.push(nueva()); }
+  readonly vinculos=vinculos;
+  get invitados(){return this.datos.invitados.filter(p=>p.vinculo==='INVITADO').length;}
+  get familiares(){return this.datos.invitados.length-this.invitados;}
+  agregar(familiar=false) {
+    if(familiar ? this.familiares>=20 : this.invitados>=5)return;
+    this.datos.invitados.push({...nueva(), vinculo:familiar?'FAMILIAR':'INVITADO',
+      pastor:familiar?this.datos.pastor:null, lider:familiar?this.datos.lider:null});
+  }
   ir(paso:number) {
     this.error=''; this.paso=paso;
     document.getElementById('progreso')?.scrollIntoView({block:'start'});
@@ -50,7 +58,7 @@ export class InscripcionComponent {
     });
   }
   mas() {
-    this.datos={...this.datos,id:crypto.randomUUID(),invitados:[nueva()],autorizado:false,informado:false};
+    this.datos={...this.datos,id:crypto.randomUUID(),invitados:[],autorizado:false,informado:false};
     this.ir(1);
   }
 }

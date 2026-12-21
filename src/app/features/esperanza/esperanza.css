@@ -2,7 +2,7 @@
 * {box-sizing:border-box}
 main {width:min(1120px,94%);margin:auto;padding:2rem 0 6rem}
 .publico {max-width:790px}
-.banner {width:100%;display:block;border-radius:19px;box-shadow:0 6px 25px #102d590e}
+.banner {width:100%;height:auto;display:block;box-shadow:0 6px 25px #102d590e}
 header,section {background:white;padding:clamp(18px,4vw,34px);margin:1rem 0;border:1px solid #dde3ed;border-radius:18px;box-shadow:0 5px 20px #102d5908}
 header,.banner+section {border-top:4px solid var(--rojo)}
 h1,h2,h3 {color:#132e63;line-height:1.2;margin:0 0 1rem;letter-spacing:-.025em}

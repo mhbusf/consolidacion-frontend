@@ -1,5 +1,5 @@
 <main class="publico">
-  <img class="banner" src="/esperanza-santiago.svg" alt="Esperanza Santiago con Franklin Graham">
+  <img class="banner" src="/esperanza-santiago.png" alt="Esperanza Santiago con Franklin Graham · 23 y 24 de enero de 2027" fetchpriority="high">
   @if (paso===0) {
     <section>
       <small>Catedral de la Alabanza · Claro Arena</small>
@@ -11,7 +11,8 @@
       </div>
       <p>Este formulario corresponde exclusivamente a la organización del traslado en buses dispuestos por Catedral de la Alabanza.</p>
       <p>Con el propósito de utilizar responsablemente los cupos disponibles y apoyar el alcance evangelístico de Esperanza Santiago, animamos a cada anfitrión a acompañar a una o más personas invitadas. También puedes inscribirte individualmente.</p>
-      <p>Cada persona ocupa un asiento y deberá indicar si asistirá el sábado, el domingo o ambos días. Puedes registrar hasta cinco invitados en este envío. Si posteriormente necesitas agregar otros invitados, completa nuevamente el formulario utilizando el mismo número de WhatsApp del anfitrión.</p>
+      <p>Puedes viajar solo, con tu familia o con invitados. Cada persona, incluidos los niños, ocupa un asiento por día. Indica si viajará el sábado, el domingo o ambos días.</p>
+      <p>Por envío puedes agregar hasta 20 familiares y 5 invitados. Para sumar más personas, completa nuevamente el formulario con el mismo WhatsApp del anfitrión.</p>
       <p>Procuraremos asignar al anfitrión y sus invitados al mismo bus, sujeto a disponibilidad y organización del transporte.</p>
       <aside>El envío de este formulario no constituye una asignación definitiva de bus. La confirmación será comunicada posteriormente al WhatsApp informado.</aside>
     </section>
@@ -20,21 +21,28 @@
   @if (!evento) {
     <section role="status">{{error || 'Consultando disponibilidad…'}} @if(error){<button (click)="cargar()">Reintentar</button>}</section>
   } @else if (!evento.abierto) {
-    <section role="status"><h2>Inscripciones cerradas</h2>Por ahora no estamos recibiendo solicitudes de traslado.</section>
+    <section role="status"><h2>Inscripciones cerradas</h2>
+      <p>Por ahora no estamos recibiendo solicitudes de traslado.</p>
+      <button type="button" class="sec" (click)="evento=undefined; cargar()">Volver a consultar disponibilidad</button>
+    </section>
   } @else if (paso===3) {
     <section role="status"><small>Solicitud recibida</small><h1>¡Gracias por ser parte de Esperanza Santiago!</h1>
       <p>Recibimos tu inscripción. Te comunicaremos la asignación definitiva del bus por WhatsApp.</p>
-      <button (click)="mas()">Registrar más invitados</button>
+      <button (click)="mas()">Registrar más familiares o invitados</button>
     </section>
   } @else {
-    <ol>@for (texto of ['Anfitrión','Invitados','Confirmación']; track texto; let i=$index) {
+    <ol>@for (texto of ['Anfitrión','Grupo','Confirmación']; track texto; let i=$index) {
       <li [class.activo]="paso>=i" [attr.aria-current]="paso===i?'step':null">{{i+1}} · {{texto}}</li>
     }</ol>
     <form #form="ngForm" (ngSubmit)="continuar(form)">
       @if(paso<2) {
+        @if(paso===1){<section><h2>¿Quién viaja contigo?</h2>
+          <p>Si viajas solo, continúa al resumen. Para tu familia revisa la red y el líder de cada persona. Pueden ser distintos de los tuyos.</p>
+          <p>Si invitas a otra familia, agrega a cada integrante como invitado e indica el mismo nombre de familia.</p>
+        </section>}
         @for(p of paso===0 ? [datos.anfitrion] : datos.invitados; track p; let i=$index) {
           <section>
-            <div class="fila"><h2>{{paso===0?'Datos del anfitrión':'Invitado '+(i+1)+' de 5'}}</h2>
+            <div class="fila"><h2>{{paso===0?'Datos del anfitrión':(i+1)+' · '+vinculos[p.vinculo!]}}</h2>
               @if(paso===1){<button class="sec" type="button" (click)="datos.invitados.splice(i,1)">Eliminar</button>}
             </div>
             <div class="grid">
@@ -46,7 +54,8 @@
               </label>
               @if(paso===0){<label>Correo electrónico *<input type="email" email required maxlength="254" name="correo" [(ngModel)]="datos.correo"></label>}
             </div>
-            <fieldset><legend>{{paso===0?'¿Qué día asistirás a Esperanza Santiago?':'¿Qué día asistirá el invitado '+(i+1)+'?'}} *</legend>
+            @if(paso===1){<app-familia [persona]="p" [clave]="i" [redes]="evento.pastores" [pastor]="datos.pastor" [lider]="datos.lider"/>}
+            <fieldset><legend>{{paso===0?'¿Qué día asistirás a Esperanza Santiago?':'¿Qué día asistirá esta persona?'}} *</legend>
               <div class="fila">@for(o of opciones; track o.texto){
                 <label class="opcion"><input type="radio" required name="dia{{paso}}-{{i}}" [value]="o.dias" [(ngModel)]="p.dias">{{o.texto}}</label>
               }</div>
@@ -60,28 +69,30 @@
           </section>
         }
         @if(paso===1){
-          <section>@if(datos.invitados.length<5){
-            <h3>¿Deseas registrar {{datos.invitados.length?'otro':'un'}} invitado en este envío?</h3>
-            <button type="button" class="sec" (click)="agregar()">+ Sí, agregar invitado</button>
-          } @else { Alcanzaste los cinco invitados por envío. Para agregar más, completa otro formulario con el mismo WhatsApp del anfitrión. }</section>
+          <section><h3>{{familiares}} familiares · {{invitados}} invitados</h3>
+            <div class="fila"><button type="button" class="sec" [disabled]="familiares>=20" (click)="agregar(true)">+ Agregar familiar</button>
+            <button type="button" class="sec" [disabled]="invitados>=5" (click)="agregar()">+ Agregar invitado</button></div>
+            @if(invitados===5 || familiares===20){<p>Para agregar más personas de esa categoría, realiza otro envío con tu mismo WhatsApp.</p>}
+          </section>
         }
       } @else {
         <section><h2>Revisa tu inscripción</h2>
           <p>+56 {{datos.anfitrion.telefono}} · {{datos.correo}}<br>{{datos.pastor}} · GDC: {{datos.lider}}</p>
           @for(p of personas; track p; let i=$index){
-            <div class="linea"><div>{{i?'Invitado '+i:'Anfitrión'}} · {{p.nombres}} {{p.apellidos}}
+            <div class="linea"><div>{{vinculos[p.vinculo ?? 'ANFITRION']}} · {{p.nombres}} {{p.apellidos}}
+              @if(i){<span>{{p.familia ? p.familia+' · ':''}}{{p.pastor || 'Sin red'}} · {{p.lider || 'Sin GDC'}}</span>}
               @if(i && p.telefono){<span> +56 {{p.telefono}}</span>}</div>
               <b>{{p.dias.length===2?'Ambos días':p.dias[0]===23?'Sábado':'Domingo'}}</b></div>
           }
           <aside>{{personas.length}} persona(s) en este envío · Asientos: sábado {{total(23)}} / domingo {{total(24)}}</aside>
           <h3>Autorización y declaración</h3>
-          <label class="check"><input type="checkbox" required name="autorizado" [(ngModel)]="datos.autorizado">Declaro que la información entregada es correcta y que cuento con autorización de las personas invitadas para registrar sus datos para organizar el traslado.</label>
+          <label class="check"><input type="checkbox" required name="autorizado" [(ngModel)]="datos.autorizado">Declaro que la información es correcta y que tengo autorización para registrar los datos de mis familiares e invitados, incluida la autorización de los responsables de los menores, para organizar el traslado.</label>
           <label class="check"><input type="checkbox" required name="informado" [(ngModel)]="datos.informado">Comprendo que el envío de este formulario no constituye una asignación definitiva de bus.</label>
         </section>
       }
       @if(error){<aside role="alert" class="error">{{error}}</aside>}
       <div class="fila acciones">@if(paso){<button type="button" class="sec" [disabled]="enviando" (click)="ir(paso-1)">Volver</button>}
-        <button [disabled]="enviando" type="submit">{{enviando?'Enviando…':paso===2?'Enviar inscripción':paso===1 && !datos.invitados.length?'Continuar sin invitados →':paso===1?'Revisar y finalizar →':'Continuar →'}}</button>
+        <button [disabled]="enviando" type="submit">{{enviando?'Enviando…':paso===2?'Enviar inscripción':paso===1 && !datos.invitados.length?'Viajo solo · Continuar →':paso===1?'Revisar y finalizar →':'Continuar →'}}</button>
       </div>
     </form>
   }
