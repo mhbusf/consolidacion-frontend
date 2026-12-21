@@ -529,6 +529,7 @@ export class UsuariosListComponent implements OnInit {
 
   tieneRolAsignacionProtegido(user: User): boolean {
     return this.tieneRolDiscipulador(user) || this.tieneRolBautismo(user)
+      || user.roles.some(r => r.name === RoleName.ESPERANZA)
       || this.tieneRolMatrimonio(user) || this.tieneRolSuperAdmin(user);
   }
 
@@ -547,6 +548,7 @@ export class UsuariosListComponent implements OnInit {
         RoleName.DISCIPULADOR,
         RoleName.BAUTISMO,
         RoleName.MATRIMONIO,
+        RoleName.ESPERANZA,
         RoleName.SUPER_ADMIN,
       ].includes(role.name));
   }

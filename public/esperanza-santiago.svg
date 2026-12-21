@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="Esperanza Santiago con Franklin Graham · 23 y 24 de enero de 2027">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#f6e5cf"/></linearGradient>
+  <pattern id="map" width="135" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(-19)"><path fill="none" stroke="#c49a6d" stroke-width="2" d="M0 1H135M1 0V110M43 0V110M88 0V60H0M0 32H135M115 0V110"/></pattern>
+  <radialGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H1200V340H0Z"/><path fill="url(#map)" opacity=".22" d="M0 0H1200V340H0Z"/>
+ <ellipse cx="600" cy="160" rx="570" ry="350" fill="url(#fade)"/>
+ <path fill="#abc2de" d="M0 186L70 140 119 176 160 151 282 251 316 232 423 290 610 313 777 290 942 218 964 234 1064 140 1120 193 1200 128V340H0Z"/>
+ <path fill="#fff" d="M14 176L70 140 119 176 160 151 232 210 160 175 136 201 149 170 114 192 66 151 72 168ZM995 206L1064 140 1120 193 1200 128 1200 156 1162 170 1138 202 1116 206 1069 161 1053 197 1055 164Z"/>
+ <path fill="#4c78b3" d="M0 224L70 184 180 233 220 221 380 307 580 320 755 313 914 270 1040 222 1070 247 1200 175V340H0Z"/>
+ <path fill="#153f89" d="M0 257L160 283 250 276 430 332 706 329 937 296 1010 300 1071 278 1081 101H1098L1108 275H1123V252H1140V278L1200 261V340H0Z"/>
+ <g fill="#173f98" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold">
+  <text x="600" y="49" font-size="28" letter-spacing="7">23 Y 24 DE ENERO 2027</text>
+  <text x="600" y="114" font-size="65" letter-spacing="2">ESPERANZA</text>
+  <text x="600" y="220" fill="#c72926" font-size="156" font-family="Georgia,serif" letter-spacing="-6">Santiago</text>
+  <text x="600" y="284" font-size="35" letter-spacing="3">con Franklin Graham</text>
+ </g>
+</svg>

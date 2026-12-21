@@ -1,0 +1,143 @@
+<main>
+  <header><small>Transporte · Claro Arena · Enero 2027</small><h1>Esperanza Santiago</h1>
+    <nav class="fila" aria-label="Esperanza Santiago">@for(s of secciones;track s;let i=$index){
+      <button [class.sec]="vista!==i" [disabled]="guardando" (click)="ir(i)">{{s}}</button>
+    }</nav>
+  </header>
+  @if(vista!==6){
+    <div class="fila"><button [class.sec]="filtro.dia!==23" (click)="ir(vista,23)">Sábado 23</button>
+      <button [class.sec]="filtro.dia!==24" (click)="ir(vista,24)">Domingo 24</button>
+      <button class="sec" (click)="actualizar()" [disabled]="guardando || cargando">{{cargando?'Cargando…':'Actualizar'}}</button>
+    </div>
+  }
+  @if(error){<aside class="error aviso" role="alert">{{error}} <button class="sec" (click)="actualizar()">Actualizar</button></aside>}
+  @if(aviso){<aside class="ok" role="status">{{aviso}}</aside>}
+  @if(vista===0 && resumen;as r){
+    <section><h2>Ambas jornadas</h2>
+      <div class="cifras">
+        <div>Personas activas<strong>{{r.totales.personas}}</strong></div><div>Anfitriones<strong>{{r.totales.anfitriones}}</strong></div>
+        <div>Invitados<strong>{{r.totales.personas-r.totales.anfitriones}}</strong></div><div>Sin invitados<strong>{{r.totales.solos}}</strong></div>
+        <div>Solo sábado<strong>{{r.totales.sabado}}</strong></div><div>Solo domingo<strong>{{r.totales.domingo}}</strong></div>
+        <div>Ambos días<strong>{{r.totales.ambos}}</strong></div><div>Formularios<strong>{{r.totales.envios}}</strong></div>
+      </div><p>Una persona que viaja ambos días ocupa un asiento por jornada. Revisa posibles duplicados entre grupos en Inscripciones.</p>
+    </section>
+    <section><h2>{{filtro.dia}} de enero · {{delDia.length}} buses</h2>
+      <div class="cifras"><div>Solicitudes de asiento<strong>{{jornada.inscritos}}</strong></div>
+        <div>Asignados<strong>{{jornada.asignados}}</strong></div><div>Sin bus<strong>{{jornada.inscritos-jornada.asignados}}</strong></div>
+        <div>Asientos libres<strong>{{capacidad-jornada.asignados}}</strong></div>
+        <div>Abordaron<strong>{{jornada.presentes}}</strong></div><div>Por abordar<strong>{{jornada.asignados-jornada.presentes}}</strong></div>
+      </div>
+      <p>{{jornada.anfitriones}} anfitriones · {{jornada.inscritos-jornada.anfitriones}} invitados · {{jornada.asignados ? (100*jornada.presentes/jornada.asignados).toFixed(1) : 0}}% de los asignados abordó</p>
+      <progress [value]="jornada.presentes" [max]="jornada.asignados || 1"></progress>
+    </section>
+    <div class="grid"><section><h3>Pasajeros por red · {{filtro.dia}} de enero</h3>
+      @for(red of r.redes;track $index){@if(red.dia===filtro.dia){<div class="linea">{{red.pastor}} <b>{{red.total}}</b></div><progress [value]="red.total" [max]="jornada.inscritos || 1"></progress>}}
+    </section><section><h3>Últimos días con inscripciones</h3>
+      @for(e of r.evolucion;track e.fecha_local){<div class="linea">{{e.fecha_local}} <b>{{e.total}} envíos</b></div>} @empty {Sin inscripciones.}
+    </section></div>
+  }
+  @if(vista===6 && evento;as e){
+    <section><h2>Inscripciones {{e.abierto?'abiertas':'cerradas'}}</h2>
+      <button [disabled]="guardando" (click)="apertura()">{{e.abierto?'Cerrar':'Abrir'}} inscripciones</button>
+      <p><a [href]="url" target="_blank" rel="noopener">{{url}}</a></p>
+      @if(qr){<a [href]="qr" download="esperanza-santiago.png"><img [src]="qr" width="240" alt="QR de inscripción">Descargar QR</a>}
+    </section>
+  }
+  @if(vista===2){
+    <section><h2>Crear bus · {{filtro.dia}} de enero</h2>
+      <form #nuevo="ngForm" (ngSubmit)="nuevo.valid && crear()">
+        <div class="grid">
+          <label>Número<input type="number" name="numero" min="1" required [(ngModel)]="bus.numero"></label>
+          <label>Capacidad<input type="number" name="capacidad" min="1" max="200" required [(ngModel)]="bus.capacidad"></label>
+          <label>Encargado<input name="encargado" required maxlength="120" [(ngModel)]="bus.encargado"></label>
+          <label>WhatsApp (+56)<input name="telefono" type="tel" placeholder="912345678" required pattern="9[0-9]{8}" [(ngModel)]="bus.telefono"></label>
+          <label>Lugar de salida<input name="lugar" required maxlength="200" [(ngModel)]="bus.lugar"></label>
+          <label>Patente (opcional)<input name="patente" maxlength="15" [(ngModel)]="bus.patente"></label>
+          <label>Presentación<input name="presentacion" type="time" required [(ngModel)]="bus.presentacion"></label>
+          <label>Salida<input name="salida" type="time" required [(ngModel)]="bus.salida"></label>
+        </div>
+        <label>Observaciones<input name="notas" maxlength="500" [(ngModel)]="bus.notas"></label>
+        <button [disabled]="guardando || nuevo.invalid">Crear bus</button>
+      </form>
+    </section>
+    <div class="grid">@for(b of delDia;track b.id){<section>
+      <small>{{b.capacidad-b.ocupados}} asientos libres</small><h2>Bus {{b.numero}} · {{b.ocupados}} / {{b.capacidad}}</h2>
+      <progress [value]="b.ocupados" [max]="b.capacidad"></progress>
+      <p>{{b.encargado}} · +56 {{b.telefono}} · {{b.patente}}<br>{{b.lugar}} · {{b.presentacion.slice(0,5)}} → {{b.salida.slice(0,5)}}<br>{{b.notas}}</p>
+      <div class="fila"><button class="sec" (click)="ir(1,b.dia,b.id)">Pasajeros</button><button (click)="ir(4,b.dia,b.id)">Pasar lista</button></div>
+    </section>}</div>
+  }
+  @if(esLista){
+    @if(vista===5){<section><h2>Resumen general · Ambas jornadas</h2>
+      <div class="fila"><button (click)="descargar('pdf',true)">Resumen PDF</button><button (click)="descargar('xlsx',true)">Resumen Excel</button></div>
+    </section>}
+    <section><h2>{{secciones[vista]}} · {{filtro.dia}} de enero</h2>
+      <div class="grid">
+        <label>Bus<select [(ngModel)]="filtro.bus" (change)="buscar()"><option [ngValue]="null">{{vista===4?'Elige un bus':'Todos'}}</option>
+          @for(b of delDia;track b.id){<option [ngValue]="b.id">Bus {{b.numero}} · {{b.lugar}}</option>}
+        </select></label>
+        <label>Estado<select [(ngModel)]="filtro.estado" (change)="buscar()">@for(e of estados;track e[0]){
+          @if(vista!==4 || ['TODOS','PENDIENTES','ABORDARON'].includes(e[0])){<option [value]="e[0]">{{e[1]}}</option>}
+        }</select></label>
+        @if(vista!==4){<label>Red<select [(ngModel)]="filtro.pastor" (change)="buscar()"><option value="">Todas</option>
+          @for(p of evento?.pastores;track p){<option>{{p}}</option>}</select></label>}
+        <label>Buscar grupo por pasajero<input type="search" placeholder="Nombre, apellido o WhatsApp" maxlength="100" [(ngModel)]="filtro.texto" (keyup.enter)="buscar()"></label>
+      </div>
+      <div class="fila"><button (click)="buscar()">Buscar</button><button class="sec" (click)="ir(vista,filtro.dia,vista===4?filtro.bus:null)">Limpiar</button>
+        @if(vista===5 || (vista===4 && filtro.bus)){<button class="sec" (click)="descargar('pdf')">Lista PDF</button><button class="sec" (click)="descargar('xlsx')">Excel</button>}
+      </div>
+      @if(vista===5){<p>Descarga todos los grupos del filtro actual, incluidas las páginas siguientes. Para imprimir la lista de respaldo elige un bus y «Todos los activos».</p>}
+      @if(vista===4 && elegido;as b){<aside>Bus {{b.numero}} · Abordaron {{b.presentes}} de {{b.ocupados}} · Pendientes {{b.ocupados-b.presentes}}<progress [value]="b.presentes" [max]="b.ocupados || 1"></progress>Actualización cada 15 segundos.</aside>}
+    </section>
+    @if(vista===3){<section class="asignar">
+      <label>Asignar a<select [(ngModel)]="destino" (change)="seleccion=[]"><option [ngValue]="null">Elige destino</option>
+        @for(b of delDia;track b.id){<option [ngValue]="b.id">Bus {{b.numero}} · {{b.capacidad-b.ocupados}} libres</option>}
+      </select></label>
+      <button [disabled]="!destino || !seleccion.length || seleccion.length>disponibles || guardando" (click)="cambiar('ASIGNAR',seleccion,destino)">Asignar {{seleccion.length}} pasajeros</button>
+      <span>Se incluyen solo los pasajeros visibles que aún no abordaron y no están en el destino.</span>
+    </section>}
+    @for(g of grupos;track g[0].grupo){
+      <section>
+        <small>Grupo {{g[0].grupo}} · {{g.length}} en esta lista</small>
+        <h3>{{g[0].titular}} · +56 {{g[0].contacto}}</h3>
+        @if(vista===1){
+          <p>{{g[0].correo}} · {{g[0].pastor}} · GDC: {{g[0].lider}}</p>
+          <div class="fila"><button class="sec" (click)="editar(g[0],true)">+ Invitado</button><button class="sec" (click)="verHistorial(g[0].grupo)">Historial</button>
+            @if(!filtro.bus && filtro.estado==='TODOS' && confirmarGrupo(g);as enlace){
+              <a [href]="enlace" target="_blank" rel="noopener noreferrer">Confirmar grupo por WhatsApp</a>
+            }
+          </div>
+          @if(detalle===g[0].grupo){@for(h of historial;track $index){<p>{{h.fecha | date:'dd/MM/yy HH:mm'}} · {{h.actor}} · {{h.accion}} {{h.nombres}} {{h.apellidos}} {{h.dia?'· Día '+h.dia:''}} {{h.numero?'· Bus '+h.numero:''}}</p>}}
+          @if(edicion;as ed){@if(ed.fila.grupo===g[0].grupo){<form #cambio="ngForm" (ngSubmit)="cambio.valid && guardarPersona()">
+            <h3>{{ed.agregar?'Agregar invitado para el '+filtro.dia:'Editar datos personales para ambas jornadas'}}</h3>
+            <label>Nombres<input name="nombres" required maxlength="100" [(ngModel)]="ed.persona.nombres"></label>
+            <label>Apellidos<input name="apellidos" required maxlength="100" [(ngModel)]="ed.persona.apellidos"></label>
+            <label>WhatsApp (+56)<input name="telefono" pattern="9[0-9]{8}" [readonly]="!ed.agregar && ed.fila.anfitrion" [(ngModel)]="ed.persona.telefono"></label>
+            <button [disabled]="guardando || cambio.invalid">Guardar</button> <button class="sec" type="button" (click)="edicion=undefined">Descartar</button>
+          </form>}}
+        }
+        @if(vista===3){<div class="fila"><button class="sec" (click)="marcar(g,true)">Seleccionar grupo</button><button class="sec" (click)="marcar(g,false)">Quitar grupo</button></div>}
+        @for(p of g;track p.id){
+          <div class="linea"><div><b>{{p.nombres}} {{p.apellidos}}</b>
+            <span>{{p.anfitrion?'Anfitrión':'Invitado'}} · {{p.cancelado?'Cancelado':p.numero?'Bus '+p.numero:'Sin bus'}} {{p.abordo?'· Abordó':''}}</span>
+            @if(vista===1 && !p.anfitrion && p.telefono){<span>+56 {{p.telefono}}</span>}
+          </div>
+          @if(vista===4){<button [class.ok]="p.abordo" [disabled]="guardando" (click)="cambiar(p.abordo?'DESMARCAR':'ABORDAR',[p],p.bus)">{{p.abordo?'✓ Abordó · Corregir':'Marcar abordaje'}}</button>}
+          @if(vista===3 && !p.abordo && !p.cancelado && (!destino || destino!==p.bus)){
+            <label class="check"><input type="checkbox" [checked]="seleccion.includes(p)" (change)="marcar([p],!seleccion.includes(p))"> Seleccionar</label>
+          }
+          @if(vista===1){<div class="fila">
+            <button class="sec" (click)="editar(p)">Editar</button>
+            @if(!p.cancelado){<a [href]="whatsapp(p)" target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            @if(!p.abordo){
+              @if(p.bus){<button class="sec" [disabled]="guardando" (click)="cambiar('LIBERAR',[p])">Quitar bus</button>}
+              <button class="sec" [disabled]="guardando" (click)="cambiar(p.cancelado?'RESTAURAR':'CANCELAR',[p])">{{p.cancelado?'Restaurar':'Cancelar'}} día {{p.dia}}</button>
+            }
+          </div>}
+          </div>
+        }
+      </section>
+    } @empty { @if(!cargando){<section>{{vista===4 && !filtro.bus?'Selecciona el bus para pasar lista.':'No hay pasajeros para estos filtros.'}}</section>} }
+    @if(filtro.pagina || siguiente){<div class="fila"><button [disabled]="!filtro.pagina" (click)="buscar(filtro.pagina-1)">Anterior</button>Página {{filtro.pagina+1}}<button [disabled]="!siguiente" (click)="buscar(filtro.pagina+1)">Siguiente</button></div>}
+  }
+</main>

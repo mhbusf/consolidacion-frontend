@@ -339,6 +339,7 @@ export class CrearUsuarioComponent {
         RoleName.DISCIPULADOR,
         RoleName.BAUTISMO,
         RoleName.MATRIMONIO,
+        RoleName.ESPERANZA,
         RoleName.SUPER_ADMIN,
       ].includes(role.name));
   }

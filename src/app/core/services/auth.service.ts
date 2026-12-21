@@ -136,7 +136,7 @@ export class AuthService {
     if (roles.has(RoleName.SUPER_ADMIN)) {
       return roleName === RoleName.ADMIN || roleName === RoleName.USER
         || roleName === RoleName.MENTOR || roleName === RoleName.DISCIPULADOR
-        || roleName === RoleName.BAUTISMO || roleName === RoleName.MATRIMONIO;
+        || roleName === RoleName.BAUTISMO || roleName === RoleName.MATRIMONIO || roleName === RoleName.ESPERANZA;
     }
     return roleName === RoleName.USER && roles.has(RoleName.ADMIN);
   }

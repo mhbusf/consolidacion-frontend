@@ -522,6 +522,8 @@ export class LoginComponent implements OnInit {
       this.router.navigate(['/dashboard']);
     } else if (this.authService.hasRole(RoleName.USER)) {
       this.router.navigate(['/consolidados']);
+    } else if (this.authService.hasRole(RoleName.ESPERANZA)) {
+      this.router.navigate(['/esperanza-santiago']);
     } else if (this.authService.isMatrimonio()) {
       this.router.navigate(['/matrimonio']);
     } else if (this.authService.isBautismo()) {

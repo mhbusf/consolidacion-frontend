@@ -274,5 +274,13 @@ export const routes: Routes = [
     data: { roles: ['ROLE_MATRIMONIO'] }
   },
 
+  {
+    path: 'esperanza-santiago/inscripcion',
+    loadComponent: () => import('./features/esperanza/inscripcion.component').then(m => m.InscripcionComponent)
+  },
+  {
+    path: 'esperanza-santiago', canActivate: [authGuard], data: { roles: ['ROLE_ESPERANZA'] },
+    loadComponent: () => import('./features/esperanza/panel.component').then(m => m.PanelComponent)
+  },
   { path: '**', redirectTo: '/login' }
 ];

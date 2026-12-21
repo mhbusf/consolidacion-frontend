@@ -29,6 +29,9 @@ import { filter, map, startWith } from 'rxjs';
            </button>
            <ul class="nav-menu" id="main-navigation" [class.mobile-open]="mobileMenuOpen">
               @if (isSpecialistOnly()) {
+                @if (isEsperanza()) {
+                  <li><a routerLink="/esperanza-santiago" routerLinkActive="active" (click)="closeMenus()">Esperanza Santiago</a></li>
+                }
                 @if (isMatrimonio()) {
                   <li>
                     <a routerLink="/matrimonio" routerLinkActive="active"
@@ -150,6 +153,9 @@ import { filter, map, startWith } from 'rxjs';
                 }
               </div>
             </li>
+            @if (isEsperanza()) {
+              <li><a routerLink="/esperanza-santiago" routerLinkActive="active" (click)="closeMenus()">Esperanza Santiago</a></li>
+            }
             @if (isMatrimonio()) {
               <li class="nav-group" [class.open]="openGroup === 'matrimonio'" [class.active]="isRouteGroupActive(['/matrimonio'])">
                 <button class="nav-group-toggle" type="button" (click)="toggleGroup('matrimonio', $event)"
@@ -301,6 +307,8 @@ import { filter, map, startWith } from 'rxjs';
                       <span class="badge-role mentor">MENTOR</span>
                      } @else if (isBautismo()) {
                        <span class="badge-role mentor">BAUTISMOS</span>
+                     } @else if (isEsperanza()) {
+                       <span class="badge-role mentor">ESPERANZA</span>
                      } @else if (isMatrimonio()) {
                        <span class="badge-role mentor">MATRIMONIOS</span>
                      } @else if (isDiscipulador()) {
@@ -810,13 +818,17 @@ export class NavbarComponent {
     role.name === 'ROLE_DISCIPULADOR' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly isBautismo = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_BAUTISMO' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
+  readonly isEsperanza = computed(() => this.currentUser()?.roles.some(role =>
+    role.name === 'ROLE_ESPERANZA' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly isMatrimonio = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_MATRIMONIO' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly hasEffectiveUser = computed(() => this.currentUser()?.roles.some(role =>
     role.name === 'ROLE_USER' || role.name === 'ROLE_ADMIN' || role.name === 'ROLE_SUPER_ADMIN') ?? false);
   readonly isSpecialistOnly = computed(() =>
-    (this.isMentor() || this.isDiscipulador() || this.isBautismo() || this.isMatrimonio()) && !this.hasEffectiveUser());
-  readonly homeLink = computed(() => this.isMatrimonio() && this.isSpecialistOnly()
+    (this.isEsperanza() || this.isMentor() || this.isDiscipulador() || this.isBautismo() || this.isMatrimonio()) && !this.hasEffectiveUser());
+  readonly homeLink = computed(() => this.isEsperanza() && this.isSpecialistOnly()
+    ? '/esperanza-santiago'
+    : this.isMatrimonio() && this.isSpecialistOnly()
     ? '/matrimonio'
     : this.isBautismo() && this.isSpecialistOnly()
     ? '/plan-vida-abundante/bautismos'

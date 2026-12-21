@@ -50,6 +50,7 @@ export enum RoleName {
   DISCIPULADOR = 'ROLE_DISCIPULADOR',
   BAUTISMO = 'ROLE_BAUTISMO',
   MATRIMONIO = 'ROLE_MATRIMONIO',
+  ESPERANZA = 'ROLE_ESPERANZA',
 }
 
 export const ROLE_OPTIONS: ReadonlyArray<{ name: RoleName; label: string }> = [
@@ -59,6 +60,7 @@ export const ROLE_OPTIONS: ReadonlyArray<{ name: RoleName; label: string }> = [
   { name: RoleName.DISCIPULADOR, label: 'Discipulador' },
   { name: RoleName.BAUTISMO, label: 'Bautismos' },
   { name: RoleName.MATRIMONIO, label: 'Matrimonios' },
+  { name: RoleName.ESPERANZA, label: 'Esperanza Santiago' },
   { name: RoleName.SUPER_ADMIN, label: 'Superadministrador' },
 ];
 

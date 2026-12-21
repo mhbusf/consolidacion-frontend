@@ -26,6 +26,16 @@ describe('NavbarComponent', () => {
     fixture = TestBed.createComponent(NavbarComponent);
   });
 
+  it('mantiene el acceso independiente a Esperanza Santiago', () => {
+    currentUser.next(userWithRole('ROLE_ESPERANZA'));
+    fixture.detectChanges();
+    const menu = fixture.nativeElement.querySelector('.nav-menu');
+    expect(menu.querySelector('a[href="/esperanza-santiago"]')).not.toBeNull();
+    expect(menu.textContent).not.toContain('Consolidación');
+    expect(menu.textContent).toContain('Cambiar Contraseña');
+    expect(fixture.nativeElement.querySelector('.nav-brand a').getAttribute('href')).toBe('/esperanza-santiago');
+  });
+
   it('oculta Plan de Vida Abundante a un administrador comun', () => {
     currentUser.next(userWithRole('ROLE_ADMIN'));
     fixture.detectChanges();
