@@ -46,3 +46,14 @@ progress {display:block;width:100%;accent-color:var(--azul);height:.85rem;margin
 .asignar span {width:100%}
 img {max-width:100%;display:block}
 @media(max-width:650px){.grid {grid-template-columns:1fr}.fechas{gap:.55rem}main{padding-top:1rem}.opcion{flex-basis:100%}button{padding:.65rem .8rem;font-size:.92rem}.asignar{top:0}.asignar span{font-size:.8rem}}
+.integrante {display:grid;grid-template-columns:auto 1fr 1fr 1.4fr 1fr auto;gap:.55rem;align-items:end;border-top:1px solid #dde3ed;padding:.75rem 0}
+.integrante label {min-width:0;font-size:.84rem;margin:0}
+.integrante :is(input,select) {margin:.25rem 0 0;padding:.55rem;min-height:44px}
+.integrante b,.integrante button {color:#183f91;line-height:44px;padding:0;text-align:center}
+.integrante button {width:44px;font-size:1.4rem}
+@media(max-width:760px){
+  .integrante {grid-template-columns:1fr 1fr;gap:.45rem}
+  .integrante b {grid-area:1/1;text-align:left}
+  .integrante b::before {content:'Familiar '}
+  .integrante button {grid-area:1/2;justify-self:end}
+}

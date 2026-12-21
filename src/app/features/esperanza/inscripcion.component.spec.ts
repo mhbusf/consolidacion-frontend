@@ -5,27 +5,31 @@ import { InscripcionComponent } from './inscripcion.component';
 
 describe('Inscripción de Esperanza',()=>{
   it('permite cambiar la red y el líder de un hijo sin gastar cupos de invitados',async()=>{
-    const api={evento:()=>of({abierto:true,pastores:['Red A','Red B']})};
+    const api={evento:()=>of({abierto:true,pastores:['Red A','Ministerio Infantil']})};
     TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});
     const f=TestBed.createComponent(InscripcionComponent);
     const c=f.componentInstance;
+    c.datos.anfitrion.dias=[23];
     c.paso=1;c.datos.pastor='Red A';c.datos.lider='Adultos';c.agregar(true);
     const hijo=c.datos.invitados[0];
     expect(hijo.lider).toBe('Adultos');
     const actualizar=async()=>{f.detectChanges();await f.whenStable();f.detectChanges();};
     await actualizar();
-    const elegir=(indice:number,valor:string)=>{
-      const select=f.nativeElement.querySelectorAll('app-familia select')[indice];
-      select.value=valor;select.dispatchEvent(new Event('change'));
-    };
-    elegir(0,'HIJO');elegir(1,'Red B');elegir(2,'otro');
-    await actualizar();
-    const campo=f.nativeElement.querySelector('app-familia input');
+    const fila=f.nativeElement.querySelector('.integrante');
+    expect(fila.querySelectorAll('input,select').length).toBe(4);
+    const select=fila.querySelector('select');
+    select.value='Ministerio Infantil';select.dispatchEvent(new Event('change'));
+    const campo=Array.from<HTMLLabelElement>(fila.querySelectorAll('label')).find(label=>label.textContent?.includes('Nombre del líder'))!.querySelector('input')!;
     campo.value='Juvenil';campo.dispatchEvent(new Event('input'));
     await actualizar();
-    expect(hijo).toEqual(jasmine.objectContaining({vinculo:'HIJO',pastor:'Red B',lider:'Juvenil'}));
+    expect(hijo).toEqual(jasmine.objectContaining({vinculo:'FAMILIAR',pastor:'Ministerio Infantil',lider:'Juvenil',dias:[23]}));
     for(let i=0;i<6;i++)c.agregar();
     expect(c.invitados).toBe(5);expect(c.familiares).toBe(1);
+    c.visitas[0].dias=[24];
+    c.ir(0);c.datos.anfitrion.dias=[23,24];c.ir(1);
+    expect(hijo.dias).toEqual([23,24]);
+    expect(c.visitas[0].dias).toEqual([24]);
+    expect(c.total(24)).toBe(3);
   });
   it('conserva las jornadas independientes y valida el teléfono opcional al añadir invitados',async()=>{
     const api={evento:()=>of({abierto:true,pastores:['Red']})};

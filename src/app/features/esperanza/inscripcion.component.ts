@@ -25,14 +25,25 @@ export class InscripcionComponent {
   get personas() { return [this.datos.anfitrion,...this.datos.invitados]; }
   total(dia:number) { return this.personas.filter(p=>p.dias.includes(dia)).length; }
   readonly vinculos=vinculos;
-  get invitados(){return this.datos.invitados.filter(p=>p.vinculo==='INVITADO').length;}
-  get familiares(){return this.datos.invitados.length-this.invitados;}
+  get visitas(){return this.datos.invitados.filter(p=>p.vinculo==='INVITADO');}
+  get familia(){return this.datos.invitados.filter(p=>p.vinculo==='FAMILIAR');}
+  get invitados(){return this.visitas.length;}
+  get familiares(){return this.familia.length;}
+  private readonly claves = new WeakMap<Persona,number>();
+  private consecutivo=0;
+  clave(p:Persona){
+    if(!this.claves.has(p)) this.claves.set(p,++this.consecutivo);
+    return this.claves.get(p)!;
+  }
+  quitar(p:Persona){this.datos.invitados=this.datos.invitados.filter(item=>item!==p);}
   agregar(familiar=false) {
     if(familiar ? this.familiares>=20 : this.invitados>=5)return;
     this.datos.invitados.push({...nueva(), vinculo:familiar?'FAMILIAR':'INVITADO',
+      dias:familiar?this.datos.anfitrion.dias:[],
       pastor:familiar?this.datos.pastor:null, lider:familiar?this.datos.lider:null});
   }
   ir(paso:number) {
+    if(paso===1) this.familia.forEach(p=>p.dias=this.datos.anfitrion.dias);
     this.error=''; this.paso=paso;
     document.getElementById('progreso')?.scrollIntoView({block:'start'});
   }

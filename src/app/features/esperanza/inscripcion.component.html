@@ -36,14 +36,33 @@
     }</ol>
     <form #form="ngForm" (ngSubmit)="continuar(form)">
       @if(paso<2) {
-        @if(paso===1){<section><h2>¿Quién viaja contigo?</h2>
-          <p>Si viajas solo, continúa al resumen. Para tu familia revisa la red y el líder de cada persona. Pueden ser distintos de los tuyos.</p>
-          <p>Si invitas a otra familia, agrega a cada integrante como invitado e indica el mismo nombre de familia.</p>
-        </section>}
-        @for(p of paso===0 ? [datos.anfitrion] : datos.invitados; track p; let i=$index) {
+        @if(paso===1){
+          <section class="familia">
+            <h2>Grupo familiar</h2>
+            <p>Tu familia viaja contigo: <b>{{datos.anfitrion.dias.length===2?'ambos días':datos.anfitrion.dias[0]===23?'sábado 23':'domingo 24'}}</b>. Si viajas solo, continúa al resumen.</p>
+            <p>Revisa la red y el líder de cada integrante. Para los niños selecciona <b>Ministerio Infantil</b> en Red.</p>
+            <div role="list" aria-label="Familiares">
+              @for(p of familia;track p;let i=$index){
+                <div class="integrante" role="listitem">
+                  <b>{{i+1}}</b>
+                  <label>Nombre(s) *<input required maxlength="100" pattern=".*\S.*" name="fn{{clave(p)}}" [(ngModel)]="p.nombres"></label>
+                  <label>Apellido(s) *<input required maxlength="100" pattern=".*\S.*" name="fa{{clave(p)}}" [(ngModel)]="p.apellidos"></label>
+                  <label>Red *<select required name="fr{{clave(p)}}" [(ngModel)]="p.pastor">
+                    @for(red of evento.pastores;track red){<option [value]="red">{{red}}</option>}
+                  </select></label>
+                  <label>Nombre del líder *<input required maxlength="150" pattern=".*\S.*" name="fl{{clave(p)}}" [(ngModel)]="p.lider"></label>
+                  <button type="button" class="sec" [attr.aria-label]="'Quitar familiar '+(i+1)" (click)="quitar(p)">×</button>
+                </div>
+              }
+            </div>
+            <button type="button" class="sec" [disabled]="familiares>=20" (click)="agregar(true)">+ Agregar familiar</button>
+          </section>
+        }
+        @for(p of paso===0 ? [datos.anfitrion] : visitas; track p; let indice=$index) {
+          @let i=clave(p);
           <section>
-            <div class="fila"><h2>{{paso===0?'Datos del anfitrión':(i+1)+' · '+vinculos[p.vinculo!]}}</h2>
-              @if(paso===1){<button class="sec" type="button" (click)="datos.invitados.splice(i,1)">Eliminar</button>}
+            <div class="fila"><h2>{{paso===0?'Datos del anfitrión':'Invitado '+(indice+1)+' de 5'}}</h2>
+              @if(paso===1){<button class="sec" type="button" (click)="quitar(p)">Eliminar</button>}
             </div>
             <div class="grid">
               <label>Nombre(s) *<input required maxlength="100" pattern=".*\S.*" name="n{{paso}}-{{i}}" [(ngModel)]="p.nombres"></label>
@@ -59,7 +78,7 @@
               <div class="fila">@for(o of opciones; track o.texto){
                 <label class="opcion"><input type="radio" required name="dia{{paso}}-{{i}}" [value]="o.dias" [(ngModel)]="p.dias">{{o.texto}}</label>
               }</div>
-              @if(form.submitted && !p.dias.length){<span class="error">Selecciona el día de asistencia.</span>}
+              @if(error && !p.dias.length){<span class="error">Selecciona el día de asistencia.</span>}
             </fieldset>
             @if(paso===0){
               <label>Pastor de red *<select required name="pastor" [(ngModel)]="datos.pastor"><option value="">Selecciona tu pastor</option>
@@ -70,8 +89,8 @@
         }
         @if(paso===1){
           <section><h3>{{familiares}} familiares · {{invitados}} invitados</h3>
-            <div class="fila"><button type="button" class="sec" [disabled]="familiares>=20" (click)="agregar(true)">+ Agregar familiar</button>
-            <button type="button" class="sec" [disabled]="invitados>=5" (click)="agregar()">+ Agregar invitado</button></div>
+            <p>Si invitas a otra familia, agrega a cada integrante como invitado e indica el mismo nombre de familia.</p>
+            <button type="button" class="sec" [disabled]="invitados>=5" (click)="agregar()">+ Agregar invitado</button>
             @if(invitados===5 || familiares===20){<p>Para agregar más personas de esa categoría, realiza otro envío con tu mismo WhatsApp.</p>}
           </section>
         }
@@ -79,7 +98,7 @@
         <section><h2>Revisa tu inscripción</h2>
           <p>+56 {{datos.anfitrion.telefono}} · {{datos.correo}}<br>{{datos.pastor}} · GDC: {{datos.lider}}</p>
           @for(p of personas; track p; let i=$index){
-            <div class="linea"><div>{{vinculos[p.vinculo ?? 'ANFITRION']}} · {{p.nombres}} {{p.apellidos}}
+            <div class="linea"><div>{{p.vinculo==='FAMILIAR'?'Familiar':vinculos[p.vinculo ?? 'ANFITRION']}} · {{p.nombres}} {{p.apellidos}}
               @if(i){<span>{{p.familia ? p.familia+' · ':''}}{{p.pastor || 'Sin red'}} · {{p.lider || 'Sin GDC'}}</span>}
               @if(i && p.telefono){<span> +56 {{p.telefono}}</span>}</div>
               <b>{{p.dias.length===2?'Ambos días':p.dias[0]===23?'Sábado':'Domingo'}}</b></div>
