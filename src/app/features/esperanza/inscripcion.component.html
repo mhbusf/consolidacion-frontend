@@ -47,10 +47,12 @@
                   <b>{{i+1}}</b>
                   <label>Nombre(s) *<input required maxlength="100" pattern=".*\S.*" name="fn{{clave(p)}}" [(ngModel)]="p.nombres"></label>
                   <label>Apellido(s) *<input required maxlength="100" pattern=".*\S.*" name="fa{{clave(p)}}" [(ngModel)]="p.apellidos"></label>
-                  <label>Red *<select required name="fr{{clave(p)}}" [(ngModel)]="p.pastor">
+                  <label>Red *<select required name="fr{{clave(p)}}" [ngModel]="p.pastor" (ngModelChange)="cambiarRed(p,$event)">
                     @for(red of evento.pastores;track red){<option [value]="red">{{red}}</option>}
                   </select></label>
-                  <label>Nombre del líder *<input required maxlength="150" pattern=".*\S.*" name="fl{{clave(p)}}" [(ngModel)]="p.lider"></label>
+                  <label>Nombre del líder {{p.pastor===infantil?'(opcional)':'*'}}
+                    <input [required]="p.pastor!==infantil" maxlength="150" pattern=".*\S.*" name="fl{{clave(p)}}" [ngModel]="p.lider" (ngModelChange)="p.lider=$event || null">
+                  </label>
                   <button type="button" class="sec" [attr.aria-label]="'Quitar familiar '+(i+1)" (click)="quitar(p)">×</button>
                 </div>
               }

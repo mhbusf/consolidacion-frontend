@@ -25,6 +25,11 @@ export class InscripcionComponent {
   get personas() { return [this.datos.anfitrion,...this.datos.invitados]; }
   total(dia:number) { return this.personas.filter(p=>p.dias.includes(dia)).length; }
   readonly vinculos=vinculos;
+  readonly infantil='Ministerio Infantil';
+  cambiarRed(p:Persona,red:string) {
+    p.pastor=red;
+    if(red===this.infantil) p.lider=null;
+  }
   get visitas(){return this.datos.invitados.filter(p=>p.vinculo==='INVITADO');}
   get familia(){return this.datos.invitados.filter(p=>p.vinculo==='FAMILIAR');}
   get invitados(){return this.visitas.length;}
@@ -40,7 +45,7 @@ export class InscripcionComponent {
     if(familiar ? this.familiares>=20 : this.invitados>=5)return;
     this.datos.invitados.push({...nueva(), vinculo:familiar?'FAMILIAR':'INVITADO',
       dias:familiar?this.datos.anfitrion.dias:[],
-      pastor:familiar?this.datos.pastor:null, lider:familiar?this.datos.lider:null});
+      pastor:familiar?this.datos.pastor:null, lider:familiar && this.datos.pastor!==this.infantil?this.datos.lider:null});
   }
   ir(paso:number) {
     if(paso===1) this.familia.forEach(p=>p.dias=this.datos.anfitrion.dias);
