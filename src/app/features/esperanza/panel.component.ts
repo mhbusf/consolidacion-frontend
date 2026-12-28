@@ -19,7 +19,12 @@ export class PanelComponent {
   readonly vinculos=vinculos;
   private readonly api=inject(EsperanzaService);
   readonly secciones=['Panel general','Inscripciones','Buses','Asignación','Pasar lista','Reportes','Formulario'];
-  readonly estados=[['TODOS','Todos los activos'],['SIN_BUS','Sin asignación'],['ASIGNADOS','Con bus'],['PENDIENTES','Pendientes de abordar'],['ABORDARON','Abordaron'],['CANCELADOS','Cancelados'],['DUPLICADOS','Posibles duplicados']];
+  readonly estados=[['TODOS','Todos los activos'],['CONGREGACION','Congregación'],['FAMILIAS','Grupos familiares'],['INDEPENDIENTES','Invitados sin anfitrión'],
+    ['VINCULADOS','Invitados con anfitrión'],['TRANSPORTE','Solicitan bus'],['PARTICULAR','Por cuenta propia'],
+    ['SIN_BUS','Solicitaron bus sin asignación'],['INCOMPLETOS','Grupos con asignación parcial'],['ASIGNADOS','Con bus'],
+    ['PENDIENTES','Pendientes de abordar'],['ABORDARON','Abordaron'],['CANCELADOS','Cancelados'],['DUPLICADOS','Posibles duplicados']];
+  codigo?:{grupo:number;valor:string;contacto:string};
+  readonly redondear=Math.ceil;
   readonly url=location.origin+'/esperanza-santiago/inscripcion';
   qr='';
   vista=0;
@@ -50,7 +55,7 @@ export class PanelComponent {
   get delDia(){return this.buses.filter(b=>b.dia===this.filtro.dia);}
   get elegido(){return this.buses.find(b=>b.id===this.filtro.bus);}
   get capacidad(){return this.delDia.reduce((n,b)=>n+b.capacidad,0);}
-  get jornada(){return this.resumen?.dias.find(d=>d.dia===this.filtro.dia) ?? {inscritos:0,asignados:0,presentes:0,anfitriones:0,familiares:0,invitados:0};}
+  get jornada(){return this.resumen?.dias.find(d=>d.dia===this.filtro.dia) ?? {inscritos:0,solicitudes:0,particulares:0,independientes:0,asignados:0,presentes:0,anfitriones:0,familiares:0,invitados:0};}
   get esLista(){return [1,3,4,5].includes(this.vista);}
   get disponibles(){const b=this.buses.find(b=>b.id===this.destino); return b?b.capacidad-b.ocupados:0;}
 
@@ -63,7 +68,7 @@ export class PanelComponent {
     if(vista===6 && !this.qr) void this.generarQr();
   }
   actualizar(){
-    this.edicion=undefined; this.detalle=undefined; this.error='';
+    this.edicion=undefined; this.detalle=undefined; this.error='';this.codigo=undefined;
     if(this.esLista){this.cargarLista();return;}
     const n=++this.secuencia;
     this.cargando=true;
@@ -73,7 +78,7 @@ export class PanelComponent {
     });
   }
   buscar(pagina=0){
-    this.filtro.pagina=pagina;this.aviso='';this.error='';this.detalle=undefined;this.edicion=undefined;
+    this.filtro.pagina=pagina;this.aviso='';this.error='';this.detalle=undefined;this.edicion=undefined;this.codigo=undefined;
     this.cargarLista();
   }
   cargarLista(silenciosa=false){
@@ -86,12 +91,16 @@ export class PanelComponent {
         if(n!==this.secuencia)return;
         this.cargando=false; this.buses=buses;
         const grupos=new Map<number,Pasajero[]>();
+        const agrupaciones=new Set<number>();
         for(const p of filas){
-          if(!grupos.has(p.grupo)) grupos.set(p.grupo,[]);
-          grupos.get(p.grupo)!.push(p);
+          agrupaciones.add(p.agrupacion);
+          if(agrupaciones.size>20)break;
+          const clave=this.vista===3?p.agrupacion:p.grupo;
+          if(!grupos.has(clave)) grupos.set(clave,[]);
+          grupos.get(clave)!.push(p);
         }
-        this.siguiente=grupos.size>20;
-        this.grupos=[...grupos.values()].slice(0,20);
+        this.siguiente=agrupaciones.size>20;
+        this.grupos=[...grupos.values()];
         if(pedir && !filas.length && this.filtro.pagina>0)this.buscar(this.filtro.pagina-1);
       },error:()=>{if(n===this.secuencia)this.fallo();}
     });
@@ -114,16 +123,17 @@ export class PanelComponent {
   marcar(filas:Pasajero[],marcado:boolean){
     const ids=new Set(filas.map(p=>p.id));
     this.seleccion=this.seleccion.filter(p=>!ids.has(p.id));
-    if(marcado)this.seleccion.push(...filas.filter(p=>!p.abordo && !p.cancelado && (!this.destino || p.bus!==this.destino)));
+    if(marcado)this.seleccion.push(...filas.filter(p=>p.requiere_bus && !p.abordo && !p.cancelado && (!this.destino || p.bus!==this.destino)));
   }
   cambiar(accion:Accion,filas:Pasajero[],bus:number|null=null){
     if(!filas.length || this.guardando)return;
+    if(accion==='PARTICULAR' && !confirm('¿Cambiar a transporte particular y liberar el asiento de esta jornada?'))return;
     if(['CANCELAR','LIBERAR','DESMARCAR','RESTAURAR'].includes(accion) && !confirm(`¿Confirmas ${accion.toLowerCase()} para el ${this.filtro.dia} de enero?`))return;
     this.guardar(this.api.cambiar(accion,this.filtro.dia,bus,filas),'Cambio guardado.');
   }
   editar(fila:Pasajero,agregar=false){
     this.edicion={fila,agregar,persona:{nombres:agregar?'':fila.nombres,apellidos:agregar?'':fila.apellidos,
-      telefono:agregar?'':fila.telefono??'',dias:[fila.dia],
+      telefono:agregar?'':fila.telefono??'',dias:[fila.dia],diasBus:agregar?undefined:fila.requiere_bus?[fila.dia]:[],
       vinculo:agregar?'INVITADO':fila.vinculo==='ANFITRION'?undefined:fila.vinculo,
       familia:agregar?null:fila.familia,pastor:agregar?null:fila.pastor,lider:agregar?null:fila.lider}};
   }
@@ -132,6 +142,25 @@ export class PanelComponent {
     const {fila,persona,agregar}=this.edicion;
     this.guardar(agregar?this.api.agregar(fila.grupo,persona):this.api.editar(fila.id,persona),'Datos guardados.');
   }
+  renovar(p:Pasajero){
+    if(!confirm(`¿Emitir un código privado para ${p.titular}? Se desactivarán el código y el enlace de invitación anteriores.`))return;
+    this.guardando=true;this.codigo=undefined;
+    this.api.renovar(p.grupo).subscribe({next:r=>{
+      this.guardando=false;
+      if(r.codigo)this.codigo={grupo:p.grupo,valor:r.codigo,contacto:p.contacto};
+    },error:()=>{this.guardando=false;this.error='No se pudo emitir el código.';}});
+  }
+  async copiarCodigo(valor:string){
+    try {
+      await navigator.clipboard.writeText(`Esperanza Santiago · Código privado: ${valor}. No lo compartas. Entra a ${this.url} y elige «Ya estoy inscrito».`);
+      this.aviso='Mensaje copiado. Pégalo solo en el chat del titular verificado.';
+    } catch {this.error='Copia el código manualmente.';}
+  }
+  vincular(p:Pasajero){
+    const id=Number(prompt('Número del grupo anfitrión de la congregación'));
+    if(Number.isSafeInteger(id) && id>0 && confirm(`¿Vincular el grupo ${p.grupo} de ${p.titular} al grupo ${id}?`))
+      this.guardar(this.api.vincular(p.grupo,id),'Grupo asociado. Revisa las asignaciones.');
+  }
   verHistorial(grupo:number){
     this.detalle=this.detalle===grupo?undefined:grupo;this.historial=[];
     if(this.detalle)this.api.historial(grupo).subscribe({next:r=>{if(this.detalle===grupo)this.historial=r;},error:()=>this.fallo()});
@@ -139,17 +168,18 @@ export class PanelComponent {
   whatsapp(p:Pasajero){
     const b=this.buses.find(b=>b.id===p.bus);
     const mensaje=`Esperanza Santiago 2027 · Hola, ${p.titular}. `+(b?
-      `Traslado de ${p.nombres} ${p.apellidos} el ${b.dia} de enero: bus ${b.numero}. ${b.lugar}. Presentación ${b.presentacion.slice(0,5)}, salida ${b.salida.slice(0,5)}.`:'Te escribimos por tu solicitud de traslado en bus.');
+      `Traslado de ${p.nombres} ${p.apellidos} el ${b.dia} de enero: bus ${b.numero}. ${b.lugar}. Presentación ${b.presentacion.slice(0,5)}, salida ${b.salida.slice(0,5)}.`:'Te escribimos por tu inscripción al evento.');
     return 'https://wa.me/56'+p.contacto+'?text='+encodeURIComponent(mensaje);
   }
   confirmarGrupo(grupo:Pasajero[]){
     const asignados=new Map<number,number>();
     for(const p of grupo){
+      if(!p.requiere_bus)continue;
       if(!p.bus)return '';
       asignados.set(p.bus,(asignados.get(p.bus)??0)+1);
     }
     const buses=this.delDia.filter(b=>asignados.has(b.id));
-    if(buses.length!==asignados.size)return '';
+    if(!buses.length || buses.length!==asignados.size)return '';
     const detalle=buses.map(b=>`Bus ${b.numero} · ${asignados.get(b.id)} pasajero(s)\n${b.lugar} · Presentación ${b.presentacion.slice(0,5)} · Salida ${b.salida.slice(0,5)}`).join('\n\n');
     const texto=`*Esperanza Santiago 2027*\nHola, ${grupo[0].titular}. Te confirmamos el traslado de tu grupo para el ${grupo[0].dia} de enero.\n\n${detalle}\n\nTe solicitamos llegar puntualmente. ¡Dios te bendiga!\nCatedral de la Alabanza`;
     return `https://wa.me/56${grupo[0].contacto}?text=${encodeURIComponent(texto)}`;

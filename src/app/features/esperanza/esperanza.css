@@ -57,3 +57,6 @@ img {max-width:100%;display:block}
   .integrante b::before {content:'Familiar '}
   .integrante button {grid-area:1/2;justify-self:end}
 }
+.opciones {display:grid;gap:.8rem}
+.opciones button {text-align:left;padding:1rem}
+.publico button+h3 {margin-top:1.5rem}

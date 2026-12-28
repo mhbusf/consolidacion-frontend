@@ -1,18 +1,17 @@
 <main class="publico">
   <img class="banner" src="/esperanza-santiago.png" alt="Esperanza Santiago con Franklin Graham · 23 y 24 de enero de 2027" fetchpriority="high">
-  @if (paso===0) {
+  @if (paso===0 && modo!=='gestion') {
     <section>
       <small>Catedral de la Alabanza · Claro Arena</small>
-      <h1>Inscripción de traslado en buses</h1>
+      <h1>Inscripción de asistencia</h1>
       <h3>Esperanza Santiago con Franklin Graham</h3>
       <div class="grid fechas">
         <div>Sábado 23 de enero de 2027</div>
         <div>Domingo 24 de enero de 2027</div>
       </div>
-      <p>Este formulario corresponde exclusivamente a la organización del traslado en buses dispuestos por Catedral de la Alabanza.</p>
-      <p>Con el propósito de utilizar responsablemente los cupos disponibles y apoyar el alcance evangelístico de Esperanza Santiago, animamos a cada anfitrión a acompañar a una o más personas invitadas. También puedes inscribirte individualmente.</p>
-      <p>Puedes viajar solo, con tu familia o con invitados. Cada persona, incluidos los niños, ocupa un asiento por día. Indica si viajará el sábado, el domingo o ambos días.</p>
-      <p>Por envío puedes agregar hasta 20 familiares y 5 invitados. Para sumar más personas, completa nuevamente el formulario con el mismo WhatsApp del anfitrión.</p>
+      <p>Como Catedral de la Alabanza queremos organizar nuestra participación en Esperanza Santiago. Inscríbete tanto si necesitas bus como si llegarás por tus propios medios.</p>
+      <p>Puedes asistir individualmente, en familia o con invitados. Si aún no te confirman, inscríbete ahora y agrégalos después con tu código privado.</p>
+      <p>Indica cuándo asistirá cada persona y si necesita bus. Cada pasajero, incluidos los niños, ocupa un asiento por jornada.</p>
       <p>Procuraremos asignar al anfitrión y sus invitados al mismo bus, sujeto a disponibilidad y organización del transporte.</p>
       <aside>El envío de este formulario no constituye una asignación definitiva de bus. La confirmación será comunicada posteriormente al WhatsApp informado.</aside>
     </section>
@@ -22,16 +21,59 @@
     <section role="status">{{error || 'Consultando disponibilidad…'}} @if(error){<button (click)="cargar()">Reintentar</button>}</section>
   } @else if (!evento.abierto) {
     <section role="status"><h2>Inscripciones cerradas</h2>
-      <p>Por ahora no estamos recibiendo solicitudes de traslado.</p>
+      <p>Por ahora no estamos recibiendo inscripciones.</p>
       <button type="button" class="sec" (click)="evento=undefined; cargar()">Volver a consultar disponibilidad</button>
+    </section>
+  } @else if(modo==='inicio'){
+    <section class="opciones"><h2>¿Qué deseas hacer?</h2>
+      <button (click)="nuevo(false)">Soy parte de Catedral de la Alabanza</button>
+      <button class="sec" (click)="nuevo(true)">Soy invitado · Solo o con mi familia</button>
+      <button class="sec" (click)="modo='gestion';ir(0)">Ya estoy inscrito · Agregar personas o cambiar transporte</button>
+    </section>
+  } @else if(modo==='gestion'){
+    <section><h2>Mi inscripción</h2>
+      @if(!grupo){
+        <form #entrada="ngForm" (ngSubmit)="entrada.valid && consultar()">
+          <label>WhatsApp de la inscripción (+56)<input name="telefono" required pattern="9[0-9]{8}" inputmode="numeric" maxlength="9" [readonly]="enviando" [(ngModel)]="acceso.telefono"></label>
+          <label>Código privado<input name="codigo" type="password" required maxlength="64" autocomplete="off" [readonly]="enviando" [(ngModel)]="acceso.codigo"></label>
+          <p>Si te inscribiste antes de que existieran los códigos o lo perdiste, solicita uno al equipo de Esperanza Santiago.</p>
+          <button [disabled]="enviando || entrada.invalid">Consultar inscripción</button>
+        </form>
+      } @else {
+        <p>Puedes cambiar el transporte hasta que tengas un bus asignado. Después debes contactar al equipo.</p>
+        @for(p of grupo.personas;track $index){
+          <div class="linea"><div>{{p.nombres}} {{p.apellidos}} · {{p.dia}} de enero
+            <span>{{p.asignado?'Bus asignado':p.requiere_bus?'Bus solicitado':'Por cuenta propia'}}</span></div>
+            @if(!p.asignado){<button class="sec" [disabled]="enviando" (click)="transporte(p)">{{p.requiere_bus?'Ir por mis medios':'Solicitar bus'}}</button>}
+          </div>
+        }
+        <button [disabled]="enviando" (click)="mas()">Agregar familiares o invitados</button>
+        @if(!grupo.externo){
+          <h3>¿Quieres generar un enlace para que tus invitados se inscriban?</h3>
+          <p>Es opcional. Tus invitados quedarán vinculados a tu grupo sin ver tus datos.</p>
+          <div class="fila"><button [disabled]="enviando" (click)="cambiarEnlace(true)">{{grupo.activo?'Reemplazar enlace':'Sí, generar enlace'}}</button>
+          @if(grupo.activo){<button class="sec" [disabled]="enviando" (click)="cambiarEnlace(false)">Desactivar enlace</button>}</div>
+        }
+      }
+      @if(error){<aside class="error" role="alert">{{error}}</aside>}
+      <p><button class="sec" (click)="inicio()">{{grupo?'Salir':'Volver al inicio'}}</button></p>
     </section>
   } @else if (paso===3) {
     <section role="status"><small>Solicitud recibida</small><h1>¡Gracias por ser parte de Esperanza Santiago!</h1>
-      <p>Recibimos tu inscripción. Te comunicaremos la asignación definitiva del bus por WhatsApp.</p>
-      <button (click)="mas()">Registrar más familiares o invitados</button>
+      <p>{{adicion?'Procesamos las personas adicionales.':'Recibimos tu inscripción.'}} @if(asientos(23)+asientos(24)){Te comunicaremos la asignación de bus por WhatsApp.}</p>
+      @if(comprobante?.codigo;as codigo){
+        <aside>Tu código privado<strong>{{codigo}}</strong>Guárdalo para gestionar tu grupo con tu WhatsApp. No compartas el código con tus invitados.</aside>
+        <button class="sec" (click)="copiar(codigo)">Copiar código privado</button>
+      }
+      @if(acceso.codigo){<div class="fila"><button class="sec" (click)="descargar()">Descargar comprobante privado</button>
+        <button [disabled]="enviando" (click)="consultar()">Gestionar inscripción o agregar personas</button></div>}
+      @else {<p>Si necesitas recuperar tu código privado, comunícate con el equipo.</p>}
+      <p><button class="sec" (click)="inicio()">Finalizar</button></p>
     </section>
   } @else {
-    <ol>@for (texto of ['Anfitrión','Grupo','Confirmación']; track texto; let i=$index) {
+    @if(datos.invitacion && !adicion){<aside>Invitación personal · Tu inscripción se asociará al grupo que te compartió este enlace. Si ya estás inscrito, solicita al equipo que vincule tu inscripción actual.</aside>}
+    @if(paso===0){<button class="sec" (click)="inicio()">← Cambiar modalidad</button>}
+    <ol>@for (texto of ['Contacto','Grupo','Confirmación']; track texto; let i=$index) {
       <li [class.activo]="paso>=i" [attr.aria-current]="paso===i?'step':null">{{i+1}} · {{texto}}</li>
     }</ol>
     <form #form="ngForm" (ngSubmit)="continuar(form)">
@@ -39,22 +81,41 @@
         @if(paso===1){
           <section class="familia">
             <h2>Grupo familiar</h2>
-            <p>Tu familia viaja contigo: <b>{{datos.anfitrion.dias.length===2?'ambos días':datos.anfitrion.dias[0]===23?'sábado 23':'domingo 24'}}</b>. Si viajas solo, continúa al resumen.</p>
-            <p>Revisa la red y el líder de cada integrante. Para los niños selecciona <b>Ministerio Infantil</b> en Red.</p>
+            @if(!adicion){<p>Si asistes solo, continúa al resumen.</p>}
+            @if(datos.externo){<p>Todos los integrantes de tu familia se registran como invitados.</p>}
+            @else {<p>Agrega aquí a familiares de la congregación. Para los niños selecciona Ministerio Infantil. Si un familiar no se congrega, agrégalo como invitado.</p>}
+            @if(familiares && datos.anfitrion.dias.length){
+              <label>¿Tu familia asistirá los mismos días y usará el mismo transporte que tú?
+                <select name="individual" [(ngModel)]="individual" (change)="heredar()"><option [ngValue]="false">Sí · {{descripcion(datos.anfitrion)}}</option><option [ngValue]="true">No, indicar por persona</option></select>
+              </label>
+            }
             <div role="list" aria-label="Familiares">
               @for(p of familia;track p;let i=$index){
                 <div class="integrante" role="listitem">
                   <b>{{i+1}}</b>
                   <label>Nombre(s) *<input required maxlength="100" pattern=".*\S.*" name="fn{{clave(p)}}" [(ngModel)]="p.nombres"></label>
                   <label>Apellido(s) *<input required maxlength="100" pattern=".*\S.*" name="fa{{clave(p)}}" [(ngModel)]="p.apellidos"></label>
-                  <label>Red *<select required name="fr{{clave(p)}}" [ngModel]="p.pastor" (ngModelChange)="cambiarRed(p,$event)">
+                  @if(!datos.externo){<label>Red *<select required name="fr{{clave(p)}}" [ngModel]="p.pastor" (ngModelChange)="cambiarRed(p,$event)">
                     @for(red of evento.pastores;track red){<option [value]="red">{{red}}</option>}
                   </select></label>
                   <label>Nombre del líder {{p.pastor===infantil?'(opcional)':'*'}}
                     <input [required]="p.pastor!==infantil" maxlength="150" pattern=".*\S.*" name="fl{{clave(p)}}" [ngModel]="p.lider" (ngModelChange)="p.lider=$event || null">
-                  </label>
+                  </label>}
                   <button type="button" class="sec" [attr.aria-label]="'Quitar familiar '+(i+1)" (click)="quitar(p)">×</button>
                 </div>
+                @if(individual){<div class="grid">
+                  <label>Asistencia de {{p.nombres || 'familiar '+(i+1)}} *
+                    <select required name="fd{{clave(p)}}" [ngModel]="p.dias.length?p.dias:null" (ngModelChange)="elegirDias(p,$event)" [compareWith]="mismosDias">
+                      <option [ngValue]="null" disabled>Elige días</option>@for(o of opciones;track o.texto){<option [ngValue]="o.dias">{{o.texto}}</option>}
+                    </select>
+                  </label>
+                  @if(p.dias.length){<label>¿Necesita bus? *
+                    <select name="fb{{clave(p)}}" [ngModel]="p.diasBus" (ngModelChange)="p.diasBus=$event" [compareWith]="mismosDias">
+                      <option [ngValue]="undefined" disabled>Selecciona transporte</option>
+                      <option [ngValue]="sinBus">No, por cuenta propia</option>
+                      @for(o of viajes(p);track o.texto){<option [ngValue]="o.dias">Sí · {{o.texto}}</option>}
+                    </select></label>}
+                </div>}
               }
             </div>
             <button type="button" class="sec" [disabled]="familiares>=20" (click)="agregar(true)">+ Agregar familiar</button>
@@ -63,7 +124,7 @@
         @for(p of paso===0 ? [datos.anfitrion] : visitas; track p; let indice=$index) {
           @let i=clave(p);
           <section>
-            <div class="fila"><h2>{{paso===0?'Datos del anfitrión':'Invitado '+(indice+1)+' de 5'}}</h2>
+            <div class="fila"><h2>{{paso===0?(datos.externo?'Datos del invitado responsable':'Datos del anfitrión'):'Invitado '+(indice+1)+' de 5'}}</h2>
               @if(paso===1){<button class="sec" type="button" (click)="quitar(p)">Eliminar</button>}
             </div>
             <div class="grid">
@@ -73,19 +134,30 @@
                 <input type="tel" inputmode="numeric" maxlength="9" pattern="9[0-9]{8}" [required]="paso===0" placeholder="912345678" name="w{{paso}}-{{i}}" [(ngModel)]="p.telefono">
                 <span>9 dígitos comenzando con 9.</span>
               </label>
-              @if(paso===0){<label>Correo electrónico *<input type="email" email required maxlength="254" name="correo" [(ngModel)]="datos.correo"></label>}
+              @if(paso===0){<label>Correo electrónico {{datos.externo?'(opcional)':'*'}}<input type="email" email [required]="!datos.externo" maxlength="254" name="correo" [(ngModel)]="datos.correo"></label>}
             </div>
             @if(paso===1){<app-familia [persona]="p" [clave]="i" [redes]="evento.pastores" [pastor]="datos.pastor" [lider]="datos.lider"/>}
             <fieldset><legend>{{paso===0?'¿Qué día asistirás a Esperanza Santiago?':'¿Qué día asistirá esta persona?'}} *</legend>
               <div class="fila">@for(o of opciones; track o.texto){
-                <label class="opcion"><input type="radio" required name="dia{{paso}}-{{i}}" [value]="o.dias" [(ngModel)]="p.dias">{{o.texto}}</label>
+                <label class="opcion"><input type="radio" required name="dia{{paso}}-{{i}}" [value]="o.dias" [ngModel]="p.dias" (ngModelChange)="elegirDias(p,$event)">{{o.texto}}</label>
               }</div>
               @if(error && !p.dias.length){<span class="error">Selecciona el día de asistencia.</span>}
             </fieldset>
-            @if(paso===0){
+            @if(p.dias.length){<fieldset><legend>¿Necesitará traslado en los buses de Catedral de la Alabanza? *</legend>
+              <div class="fila">@for(o of viajes(p);track o.texto){
+                <label class="opcion"><input type="radio" name="bus{{i}}" [value]="o.dias" [(ngModel)]="p.diasBus">Sí · {{o.texto}}</label>
+              }<label class="opcion"><input type="radio" name="bus{{i}}" [value]="sinBus" [(ngModel)]="p.diasBus">No, por cuenta propia</label></div>
+              @if(error && !p.diasBus){<span class="error">Selecciona el transporte.</span>}
+            </fieldset>}
+            @if(paso===0 && datos.externo && !datos.invitacion){
+              <label>¿Quién te invitó? (opcional)<input name="invitadoPor" maxlength="150" [(ngModel)]="datos.invitadoPor"></label>
+              <label>Red de quien te invitó (opcional)<select name="origen" [(ngModel)]="datos.redOrigen"><option [ngValue]="undefined">No sé / no corresponde</option>
+                @for(red of evento.pastores;track red){<option>{{red}}</option>}</select></label>
+            }
+            @if(paso===0 && !datos.externo){
               <label>Pastor de red *<select required name="pastor" [(ngModel)]="datos.pastor"><option value="">Selecciona tu pastor</option>
               @for(pastor of evento.pastores; track pastor){<option>{{pastor}}</option>}</select></label>
-              <label>Nombre de tu servidor o líder de GDC *<input required maxlength="150" pattern=".*\S.*" name="lider" [(ngModel)]="datos.lider"></label>
+              <label>Nombre de tu servidor o líder de GDC *<input required maxlength="150" pattern=".*\S.*" name="lider" [(ngModel)]="datos.lider"><span>Si no perteneces a un grupo, escribe «Sin GDC».</span></label>
             }
           </section>
         }
@@ -93,28 +165,41 @@
           <section><h3>{{familiares}} familiares · {{invitados}} invitados</h3>
             <p>Si invitas a otra familia, agrega a cada integrante como invitado e indica el mismo nombre de familia.</p>
             <button type="button" class="sec" [disabled]="invitados>=5" (click)="agregar()">+ Agregar invitado</button>
-            @if(invitados===5 || familiares===20){<p>Para agregar más personas de esa categoría, realiza otro envío con tu mismo WhatsApp.</p>}
+            @if(invitados===5 || familiares===20){<p>Para agregar más personas, usa «Ya estoy inscrito» con tu código privado.</p>}
           </section>
         }
       } @else {
         <section><h2>Revisa tu inscripción</h2>
-          <p>+56 {{datos.anfitrion.telefono}} · {{datos.correo}}<br>{{datos.pastor}} · GDC: {{datos.lider}}</p>
+          <p>+56 {{adicion?acceso.telefono:datos.anfitrion.telefono}} {{datos.correo}} @if(!datos.externo){<br>{{datos.pastor}} · GDC: {{datos.lider}}}</p>
           @for(p of personas; track p; let i=$index){
-            <div class="linea"><div>{{p.vinculo==='FAMILIAR'?'Familiar':vinculos[p.vinculo ?? 'ANFITRION']}} · {{p.nombres}} {{p.apellidos}}
-              @if(i){<span>{{p.familia ? p.familia+' · ':''}}{{p.pastor || 'Sin red'}} · {{p.lider || 'Sin GDC'}}</span>}
-              @if(i && p.telefono){<span> +56 {{p.telefono}}</span>}</div>
-              <b>{{p.dias.length===2?'Ambos días':p.dias[0]===23?'Sábado':'Domingo'}}</b></div>
+            <div class="linea"><div>{{datos.externo?'Invitado/a':p.vinculo==='FAMILIAR'?'Familiar':vinculos[p.vinculo ?? 'ANFITRION']}} · {{p.nombres}} {{p.apellidos}}
+              @if(i || adicion){<span>{{p.familia ? p.familia+' · ':''}}{{p.pastor || 'Sin red'}} · {{p.lider || 'Sin GDC'}}</span>}
+              @if((i || adicion) && p.telefono){<span> +56 {{p.telefono}}</span>}</div>
+              <b>{{descripcion(p)}}</b></div>
           }
-          <aside>{{personas.length}} persona(s) en este envío · Asientos: sábado {{total(23)}} / domingo {{total(24)}}</aside>
+          <aside>En este envío: {{personas.length}} persona(s)<br>Sábado: {{total(23)}} asistentes · {{asientos(23)}} en bus<br>Domingo: {{total(24)}} asistentes · {{asientos(24)}} en bus</aside>
+          @if(!datos.externo && !adicion){
+            <fieldset><legend>¿Quieres generar un enlace personal para que tus invitados se inscriban directamente?</legend>
+              <p>Es opcional. Quedarán vinculados a tu grupo sin ver los datos de tu familia. También puedes generarlo después.</p>
+              <div class="fila"><label class="opcion"><input type="radio" name="generar" [value]="true" [(ngModel)]="datos.generarEnlace">Sí, generar enlace</label>
+              <label class="opcion"><input type="radio" name="generar" [value]="false" [(ngModel)]="datos.generarEnlace">No, por ahora</label></div>
+            </fieldset>
+          }
           <h3>Autorización y declaración</h3>
-          <label class="check"><input type="checkbox" required name="autorizado" [(ngModel)]="datos.autorizado">Declaro que la información es correcta y que tengo autorización para registrar los datos de mis familiares e invitados, incluida la autorización de los responsables de los menores, para organizar el traslado.</label>
+          <label class="check"><input type="checkbox" required name="autorizado" [(ngModel)]="datos.autorizado">Declaro que la información es correcta y que tengo autorización para registrar los datos de mis familiares e invitados, incluida la autorización de los responsables de los menores, para organizar la participación y el transporte.</label>
           <label class="check"><input type="checkbox" required name="informado" [(ngModel)]="datos.informado">Comprendo que el envío de este formulario no constituye una asignación definitiva de bus.</label>
         </section>
       }
       @if(error){<aside role="alert" class="error">{{error}}</aside>}
-      <div class="fila acciones">@if(paso){<button type="button" class="sec" [disabled]="enviando" (click)="ir(paso-1)">Volver</button>}
-        <button [disabled]="enviando" type="submit">{{enviando?'Enviando…':paso===2?'Enviar inscripción':paso===1 && !datos.invitados.length?'Viajo solo · Continuar →':paso===1?'Revisar y finalizar →':'Continuar →'}}</button>
+      <div class="fila acciones">@if(paso){<button type="button" class="sec" [disabled]="enviando" (click)="adicion && paso===1?consultar():ir(paso-1)">Volver</button>}
+        <button [disabled]="enviando || (adicion && !personas.length)" type="submit">{{enviando?'Enviando…':paso===2?'Enviar inscripción':paso===1 && !datos.invitados.length?'Asisto solo · Continuar →':paso===1?'Revisar y finalizar →':'Continuar →'}}</button>
       </div>
     </form>
   }
+  @if(enlace && (paso===3 || modo==='gestion')){<section><h2>Enlace para tus invitados</h2>
+    <p>Comparte solo este enlace. Tu código privado es exclusivamente para ti.</p>
+    <input aria-label="Enlace de invitación" readonly [value]="enlace">
+    <div class="fila"><button (click)="copiar(enlace)">Copiar enlace</button><a [href]="compartir" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a></div>
+  </section>}
+  @if(aviso){<aside role="status">{{aviso}}</aside>}
 </main>

@@ -9,7 +9,7 @@ describe('Inscripción de Esperanza',()=>{
     TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});
     const f=TestBed.createComponent(InscripcionComponent);
     const c=f.componentInstance;
-    c.datos.anfitrion.dias=[23];
+    c.nuevo(false);c.datos.anfitrion.dias=[23];c.datos.anfitrion.diasBus=[];
     c.paso=1;c.datos.pastor='Red A';c.datos.lider='Adultos';c.agregar(true);
     const hijo=c.datos.invitados[0];
     expect(hijo.lider).toBe('Adultos');
@@ -43,11 +43,11 @@ describe('Inscripción de Esperanza',()=>{
     TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});
     const f=TestBed.createComponent(InscripcionComponent);
     const c=f.componentInstance;
-    c.datos.anfitrion.dias=[23,24];
+    c.nuevo(false);c.datos.anfitrion.dias=[23,24];c.datos.anfitrion.diasBus=[23];
     c.paso=1;
     for(let i=0;i<6;i++)c.agregar();
     expect(c.datos.invitados.length).toBe(5);
-    c.datos.invitados.forEach((p,i)=>Object.assign(p,{nombres:`Persona ${i}`,apellidos:'Test',dias:c.opciones[i%2].dias}));
+    c.datos.invitados.forEach((p,i)=>Object.assign(p,{nombres:`Persona ${i}`,apellidos:'Test',dias:c.opciones[i%2].dias,diasBus:[]}));
     c.datos.invitados[1].telefono='123';
     f.detectChanges();await f.whenStable();f.detectChanges();
     f.nativeElement.querySelector('button[type=submit]').click();
@@ -58,6 +58,7 @@ describe('Inscripción de Esperanza',()=>{
     expect(c.paso).toBe(2);
     expect(c.total(23)).toBe(4);
     expect(c.total(24)).toBe(3);
+    expect(c.asientos(23)).toBe(1);expect(c.asientos(24)).toBe(0);
   });
 
   it('acepta ambos días sin invitados solo tras las dos autorizaciones',async()=>{
@@ -67,10 +68,13 @@ describe('Inscripción de Esperanza',()=>{
     const c=f.componentInstance;
     const actualizar=async()=>{f.detectChanges();await f.whenStable();f.detectChanges();};
     const enviar=async()=>{f.nativeElement.querySelector('button[type=submit]').click();await actualizar();};
+    c.nuevo(false);
     Object.assign(c.datos,{correo:'test@example.org',pastor:'Red',lider:'GDC'});
     Object.assign(c.datos.anfitrion,{nombres:'A',apellidos:'B',telefono:'912345678'});
     await actualizar();
     f.nativeElement.querySelectorAll('input[type=radio]')[2].click();
+    await enviar();expect(c.paso).toBe(0);
+    f.nativeElement.querySelectorAll('input[type=radio]')[3].click();
     await enviar();
     expect(c.paso).toBe(1);
     await enviar();
@@ -79,6 +83,36 @@ describe('Inscripción de Esperanza',()=>{
     checks[0].click();await enviar();expect(api.inscribir).not.toHaveBeenCalled();
     checks[1].click();await enviar();expect(api.inscribir).toHaveBeenCalledTimes(1);
     expect(c.datos.anfitrion.dias).toEqual([23,24]);
+    expect(c.datos.anfitrion.diasBus).toEqual([23]);
+    expect(c.datos.generarEnlace).toBeFalse();
     expect(c.paso).toBe(3);
+  });
+  it('solo comparte el enlace de invitados cuando el anfitrión elige generarlo',async()=>{
+    const api={evento:()=>of({abierto:true,pastores:['Red']}),inscribir:jasmine.createSpy().and.returnValue(of({codigo:'PRIVADO',enlace:'token-unico'}))};
+    TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});
+    const f=TestBed.createComponent(InscripcionComponent);
+    const c=f.componentInstance;c.nuevo(false);c.paso=2;
+    Object.assign(c.datos.anfitrion,{telefono:'912345678',dias:[23],diasBus:[]});
+    f.detectChanges();await f.whenStable();f.detectChanges();
+    f.nativeElement.querySelector('input[type=radio]').click();
+    f.nativeElement.querySelectorAll('input[type=checkbox]').forEach((el:HTMLInputElement)=>el.click());
+    f.nativeElement.querySelector('button[type=submit]').click();f.detectChanges();
+    expect(c.datos.generarEnlace).toBeTrue();
+    expect(c.compartir).toContain('token-unico');expect(c.compartir).not.toContain('PRIVADO');
+    expect(c.compartir).not.toContain('912345678');
+  });
+  it('permite asistir como invitado independiente con familia sin red ni bus',async()=>{
+    const api={evento:()=>of({abierto:true,pastores:['Red']})};
+    TestBed.configureTestingModule({imports:[InscripcionComponent],providers:[{provide:EsperanzaService,useValue:api}]});
+    const f=TestBed.createComponent(InscripcionComponent);const c=f.componentInstance;
+    const actualizar=async()=>{f.detectChanges();await f.whenStable();f.detectChanges();};
+    c.nuevo(true);Object.assign(c.datos.anfitrion,{nombres:'Ana',apellidos:'Soto',telefono:'912345678'});
+    await actualizar();f.nativeElement.querySelector('input[type=radio]').click();await actualizar();
+    f.nativeElement.querySelectorAll('input[type=radio]')[4].click();
+    f.nativeElement.querySelector('button[type=submit]').click();await actualizar();expect(c.paso).toBe(1);
+    c.agregar(true);Object.assign(c.familia[0],{nombres:'Eva',apellidos:'Soto'});await actualizar();
+    f.nativeElement.querySelector('button[type=submit]').click();await actualizar();
+    expect(c.paso).toBe(2);expect(c.asientos(23)).toBe(0);expect(c.total(23)).toBe(2);
+    expect(f.nativeElement.textContent).not.toContain('generar un enlace');
   });
 });
