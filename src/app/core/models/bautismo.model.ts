@@ -121,6 +121,12 @@ export interface BautismoReporteAnio {
 }
 
 export interface BautismoReporte {
+  historico: {
+    evolucion: {anio:number; bautizados:number; acumulado:number; crecimiento:number|null; recuperados:number; operacionales:number}[];
+    matriz: {redId:number; red:string; pastoral:boolean; cantidades:number[]; total:number}[];
+    subtotalesPastorales:number[];
+    totalPastoral:number;
+  };
   totales: BautismoReporteTotales;
   anios: BautismoReporteAnio[];
 }

@@ -12,14 +12,6 @@ import {
 import { BautismoService } from '../../../core/services/bautismo.service';
 import { HttpErrorMapperService } from '../../../core/services/http-error-mapper.service';
 
-interface ComparacionAnual {
-  anio: number;
-  totales: BautismoReporteTotales;
-  variacionInscritos: number | null;
-  variacionBautizados: number | null;
-  tasaBautismo: number | null;
-}
-
 const TOTALES_VACIOS: BautismoReporteTotales = {
   inscritos: 0,
   pendientes: 0,
@@ -74,47 +66,18 @@ export class BautismoReportesComponent implements OnInit {
     return this.sumarTotales(this.aniosAlcance().map(anio =>
       redId === null ? anio.totales : anio.redes.find(red => red.redId === redId)?.totales ?? TOTALES_VACIOS));
   });
-  readonly resumenAnual = computed(() => {
-    const redId = this.redSeleccionadaId();
-    return this.aniosAlcance().map(anio => ({
-      anio: anio.anio,
-      totales: redId === null
-        ? anio.totales
-        : anio.redes.find(red => red.redId === redId)?.totales ?? TOTALES_VACIOS,
-    }));
+  readonly evolucion = computed(() => this.reporte()?.historico.evolucion ?? []);
+  readonly maximo = computed(() => Math.max(1, ...this.evolucion().map(e => e.bautizados)));
+  readonly indice = computed(() => this.evolucion().findIndex(e => e.anio === this.anioSeleccionado()));
+  readonly anual = computed(() => this.evolucion()[this.indice()]);
+  readonly matriz = computed(() => {
+    const h = this.reporte()?.historico;
+    if (!h) return [];
+    return [...h.matriz.filter(r => r.pastoral),
+      { redId: null, red:'Subtotal redes pastorales', cantidades:h.subtotalesPastorales, total:h.totalPastoral },
+      ...h.matriz.filter(r => !r.pastoral)];
   });
-  readonly comparacionAnual = computed<ComparacionAnual[]>(() => {
-    const ascendentes = [...this.resumenAnual()].sort((a, b) => a.anio - b.anio);
-    return ascendentes.map((actual, index) => {
-      const anterior = index ? ascendentes[index - 1] : null;
-      return {
-        ...actual,
-        variacionInscritos: anterior ? actual.totales.inscritos - anterior.totales.inscritos : null,
-        variacionBautizados: anterior ? actual.totales.bautizados - anterior.totales.bautizados : null,
-        tasaBautismo: actual.totales.inscritos
-          ? actual.totales.bautizados * 100 / actual.totales.inscritos
-          : null,
-      };
-    }).reverse();
-  });
-  readonly redesResumen = computed<BautismoReporteRed[]>(() => {
-    const redSeleccionada = this.redSeleccionadaId();
-    const agrupadas = new Map<number, BautismoReporteRed>();
-    for (const anio of this.aniosAlcance()) {
-      for (const red of anio.redes) {
-        if (redSeleccionada !== null && red.redId !== redSeleccionada) continue;
-        const actual = agrupadas.get(red.redId) ?? {
-          redId: red.redId,
-          red: red.red,
-          totales: { ...TOTALES_VACIOS },
-          servidoresGdc: [],
-        };
-        actual.totales = this.agregarTotales(actual.totales, red.totales);
-        agrupadas.set(red.redId, actual);
-      }
-    }
-    return [...agrupadas.values()].sort((a, b) => a.red.localeCompare(b.red, 'es'));
-  });
+  readonly formato = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
   readonly servidoresPorRed = computed<BautismoReporteRed[]>(() => {
     const redSeleccionada = this.redSeleccionadaId();
     const redes = new Map<number, { red: string; servidores: Map<string, BautismoReporteServidor> }>();
@@ -153,6 +116,7 @@ export class BautismoReportesComponent implements OnInit {
   seleccionarAnio(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.anioSeleccionado.set(value ? Number(value) : null);
+    this.redSeleccionadaId.set(null);
   }
 
   seleccionarRed(event: Event): void {
@@ -167,7 +131,10 @@ export class BautismoReportesComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.cargando.set(false)),
     ).subscribe({
-      next: reporte => this.reporte.set(reporte),
+      next: reporte => {
+        this.reporte.set(reporte);
+        this.anioSeleccionado.set(reporte.historico.evolucion.at(-1)?.anio ?? null);
+      },
       error: error => {
         this.reporte.set(null);
         this.error.set(this.errorMapper.message(error, { fallback: 'No fue posible cargar los reportes de Bautismos.' }));
@@ -239,11 +206,13 @@ export class BautismoReportesComponent implements OnInit {
     });
   }
 
-  exportarPdf(): void {
-    if (this.exportandoPdf() || !this.ultimoProcesoCerrado()) return;
+  exportarPdf(institucional = false): void {
+    const anio = this.anioSeleccionado();
+    if (this.exportandoPdf() || (institucional ? !anio : !this.ultimoProcesoCerrado())) return;
     this.exportandoPdf.set(true);
     this.errorExportacion.set('');
-    this.service.exportarReportePdf().pipe(
+    const archivo = institucional && anio ? this.service.informeInstitucional(anio) : this.service.exportarReportePdf();
+    archivo.pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.exportandoPdf.set(false)),
     ).subscribe({
@@ -254,7 +223,7 @@ export class BautismoReportesComponent implements OnInit {
         }
         const nombre = this.nombreArchivo(
           respuesta.headers.get('Content-Disposition'),
-          'reporte_ultimo_bautismo.pdf',
+          institucional ? `bautismos_historico_${anio}.pdf` : 'reporte_ultimo_bautismo.pdf',
         );
         this.descargar(respuesta.body, nombre);
       },
@@ -262,12 +231,6 @@ export class BautismoReportesComponent implements OnInit {
         fallback: 'No fue posible generar el reporte PDF.',
       })),
     });
-  }
-
-  etiquetaVariacion(value: number | null): string {
-    if (value === null) return 'Sin comparación';
-    if (value > 0) return `+${value}`;
-    return `${value}`;
   }
 
   private sumarTotales(totales: BautismoReporteTotales[]): BautismoReporteTotales {

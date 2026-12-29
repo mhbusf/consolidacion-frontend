@@ -67,7 +67,7 @@
           </button>
           @for (item of resumenRedesJornada(); track item.redId) {
             <button type="button" class="network-summary-card" [class.active]="redSeleccionadaId() === item.redId" [attr.aria-pressed]="redSeleccionadaId() === item.redId" (click)="seleccionarRed(item.redId)">
-              <span>{{ item.red }}</span><strong>{{ item.inscritos }}</strong><small>{{ item.bautizados }} bautizados · {{ item.pendientes }} pendientes · {{ item.noBautizados }} no bautizados</small>
+              <span>{{ item.red }}</span><strong>{{ item.bautizados }} bautizados</strong><small>{{ item.inscritos }} inscritos · {{ item.pendientes }} pendientes · {{ item.noBautizados }} no bautizados</small>
             </button>
           }
         </div>

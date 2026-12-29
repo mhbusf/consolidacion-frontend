@@ -98,6 +98,12 @@ export class BautismoService {
     });
   }
 
+  informeInstitucional(anio: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.api}/reportes/institucional/pdf`, {
+      params: { anio }, observe: 'response', responseType: 'blob',
+    });
+  }
+
   exportarReportePdf(): Observable<HttpResponse<Blob>> {
     return this.http.get(`${this.api}/reportes/ultimo-proceso/pdf`, {
       observe: 'response',

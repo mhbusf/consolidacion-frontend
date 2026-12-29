@@ -29,3 +29,9 @@
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 900px) { .pdf-export { grid-template-columns: 1fr 1fr; }.pdf-export > div { grid-column: 1 / -1; }.filters { grid-template-columns: 1fr 1fr; }.filters > div { grid-column: 1 / -1; }.metrics { grid-template-columns: repeat(2, 1fr); }.network-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) { .reports-page { padding: 24px 14px 48px; }.hero { align-items: stretch; flex-direction: column; padding: 26px 22px; }.excel-button, .pdf-button, .baptized-excel-button { width: 100%; }.pdf-export { grid-template-columns: 1fr; }.pdf-export > div { grid-column: auto; }.filters { grid-template-columns: 1fr; }.filters > div { grid-column: auto; }.metrics, .network-grid { grid-template-columns: 1fr; }.server-group > header { align-items: flex-start; flex-direction: column; } }
+.historico-total {font-weight:700; text-align:center; color:white}
+.historico-total strong {display:block;font-size:3rem;line-height:1.15}
+.reports-page .table-wrap tbody th {text-align:left;background:white;color:#302a47;text-transform:none;letter-spacing:normal;font-size:.94rem;padding:14px}
+.reports-page .table-wrap .subtotal > * {background:#eeeafd;color:#43328d;font-weight:700}
+.reports-page .table-wrap tfoot > tr > * {background:#37297c;color:white;padding:14px;font-weight:800;text-align:left}
+.reports-page meter {width:clamp(50px,14vw,190px);height:1rem;margin-right:.7rem;vertical-align:middle}

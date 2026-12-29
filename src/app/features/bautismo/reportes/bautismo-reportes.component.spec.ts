@@ -12,7 +12,7 @@ describe('BautismoReportesComponent', () => {
 
   beforeEach(async () => {
     service = jasmine.createSpyObj<BautismoService>('BautismoService', [
-      'reporte', 'jornadas', 'exportarReporte', 'exportarBautizadosPorAnio', 'exportarReportePdf',
+      'reporte', 'jornadas', 'exportarReporte', 'exportarBautizadosPorAnio', 'exportarReportePdf', 'informeInstitucional',
     ]);
     service.reporte.and.returnValue(of(reporte));
     service.jornadas.and.returnValue(of([
@@ -39,17 +39,26 @@ describe('BautismoReportesComponent', () => {
     fixture = TestBed.createComponent(BautismoReportesComponent);
   });
 
-  it('carga el reporte y agrupa servidores de todos los años por red', () => {
+  it('inicia en el último año y conserva el histórico al cambiar el año', () => {
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
     expect(service.reporte).toHaveBeenCalledOnceWith();
-    expect(component.totales().inscritos).toBe(5);
+    expect(component.anioSeleccionado()).toBe(2026);
+    expect(component.totales().inscritos).toBe(3);
     expect(component.servidoresPorRed().length).toBe(1);
     expect(component.servidoresPorRed()[0].servidoresGdc.length).toBe(1);
-    expect(component.servidoresPorRed()[0].servidoresGdc[0].totales.inscritos).toBe(5);
-    expect(fixture.nativeElement.textContent).toContain('Comparación anual');
+    expect(component.servidoresPorRed()[0].servidoresGdc[0].totales.inscritos).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('Evolución anual');
     expect(fixture.nativeElement.textContent).toContain('José Pérez');
+    component.anioSeleccionado.set(2025);
+    fixture.detectChanges();
+    expect(component.totales().inscritos).toBe(2);
+    expect(fixture.nativeElement.querySelector('.historico-total strong').textContent).toBe('4');
+    expect(component.matriz()[0].total).toBe(4);
+    service.informeInstitucional.and.returnValue(of(new HttpResponse({body:new Blob(['pdf'])})));
+    component.exportarPdf(true);
+    expect(service.informeInstitucional).toHaveBeenCalledOnceWith(2025);
   });
 
   it('aplica año y red tanto a la vista como a la exportación', () => {
@@ -100,10 +109,18 @@ describe('BautismoReportesComponent', () => {
     fixture.componentInstance.exportarPdf();
 
     expect(service.exportarReportePdf).toHaveBeenCalledOnceWith();
-    expect(fixture.nativeElement.textContent).toContain('Descargar PDF gráfico');
+    expect(fixture.nativeElement.textContent).toContain('Descargar PDF de jornada');
   });
 
   const reporte: BautismoReporte = {
+    historico: {
+      evolucion: [
+        {anio:2025,bautizados:2,acumulado:2,crecimiento:null,recuperados:2,operacionales:0},
+        {anio:2026,bautizados:2,acumulado:4,crecimiento:0,recuperados:0,operacionales:2},
+      ],
+      matriz:[{redId:30,red:'Pastor José Ferrada',pastoral:true,cantidades:[2,2],total:4}],
+      subtotalesPastorales:[2,2],totalPastoral:4,
+    },
     totales: { inscritos: 5, pendientes: 1, bautizados: 4, noBautizados: 0 },
     anios: [
       {
